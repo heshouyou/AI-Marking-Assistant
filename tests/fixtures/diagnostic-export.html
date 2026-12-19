@@ -1,0 +1,141 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>诊断包验收</title>
+<body><pre id="result"></pre>
+<script>
+const storage = new Map(), menus = new Map(), now = Date.now();
+const recent = now - 3600000, earlier = now - 10800000;
+storage.set('ai-grading-history', JSON.stringify([
+    { id: 'diagnostic-fixture', timestamp: recent,
+        homework: { studentName: 'homework-identity-name', className: 'homework-identity-class', studentKey: 'homework-identity-key' },
+        finalScore: 2, aiScore: 1.5, studentAnswer: 'private-student-answer',
+        aiComment: 'private-comment', imageUrls: ['private-image-url'], subScores: [{ label: 'private-label', score: 2 }] },
+    { timestamp: earlier, finalScore: 3, studentAnswer: 'older-student-answer' },
+]));
+storage.set('ai-grading-presets', JSON.stringify({
+    active: 'default', list: { default: { apiKey: 'private-preset-secret', answer: 'private-reference-answer',
+        endpoint: 'https://host.example/private-path?secret=private-token', scoring: { maxScore: 3, roundStep: 1 } } }, bindings: {},
+}));
+storage.set('ai-grading-providers-v2', JSON.stringify({
+    providers: { 'private-provider-name': { apiKey: 'private-provider-key',
+        endpoint: 'https://host.example/private-provider-path', models: { 'custom/vision:pro': {} } } },
+}));
+storage.set('ai-grading-workflows', JSON.stringify({
+    workflows: { 'private-workflow-name': { id: 'fixture-workflow', model: { provider: 'private-provider-name', model: 'custom/vision:pro' } } },
+    activeWorkflow: 'fixture-workflow',
+}));
+for (const at of [recent, earlier]) {
+    storage.set('ai-marker-diagnostic-log-v1-' + at + '-fixture-0', [{ at, level: 'warn', message: '练习日志' }]);
+}
+const bulkyLegacyKey = 'ai-marker-diagnostic-log-v1-' + (earlier - 600000) + '-fixture-0';
+storage.set(bulkyLegacyKey, [{ at: earlier - 600000, level: 'log', message: '旧日志'.repeat(80000) }]);
+storage.set('ai-marker-diagnostic-grading-v1-' + recent + '-fixture-0', [{
+    at: recent, event: 'grading-paused', details: { reason: 'batch-target', currentCount: 1600, targetCount: 1600 },
+}]);
+window.GM_getValue = (key, fallback) => storage.get(key) ?? fallback;
+window.GM_setValue = (key, value) => storage.set(key, structuredClone(value));
+window.GM_listValues = () => Array.from(storage.keys());
+window.GM_deleteValue = key => storage.delete(key);
+window.GM_registerMenuCommand = (name, handler) => menus.set(name, handler);
+window.GM_xmlhttpRequest = () => ({ abort() {} });
+</script>
+<script src="../../dist/ai_marker.user.js"></script>
+<script>
+(async () => {
+    const runId = new URLSearchParams(location.search).get('run'), checks = [];
+    const check = (pass, label) => {
+        checks.push({ pass: Boolean(pass), label });
+        if (!pass) throw new Error(label);
+    };
+    let captured, filename;
+    URL.createObjectURL = blob => { captured = blob; return 'blob:diagnostic-fixture'; };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () { filename = this.download; };
+    async function zipFiles() {
+        const bytes = new Uint8Array(await captured.arrayBuffer());
+        const view = new DataView(bytes.buffer), decoder = new TextDecoder(), files = {};
+        for (let offset = 0; view.getUint32(offset, true) === 0x04034b50;) {
+            const length = view.getUint32(offset + 18, true);
+            const filenameLength = view.getUint16(offset + 26, true);
+            const data = offset + 30 + filenameLength + view.getUint16(offset + 28, true);
+            const name = decoder.decode(bytes.slice(offset + 30, offset + 30 + filenameLength));
+            const content = bytes.slice(data, data + length);
+            files[name] = name.endsWith('.json') ? JSON.parse(decoder.decode(content)) : content;
+            offset = data + length;
+        }
+        return files;
+    }
+    const open = () => {
+        menus.get('导出诊断包')();
+        return document.querySelector('#ai-diagnostic-export');
+    };
+    const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const waitForDownload = async () => {
+        for (let i = 0; i < 60 && !captured; i++) await nextFrame();
+        check(captured?.type === 'application/zip', '诊断包下载完成');
+    };
+    try {
+        await new Promise((resolve, reject) => {
+            const request = indexedDB.open('ai-marker-images');
+            request.onupgradeneeded = () => request.result.createObjectStore('images');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                const tx = db.transaction('images', 'readwrite');
+                tx.objectStore('images').put(['iVBORw0KGgo='], 'diagnostic-fixture');
+                tx.oncomplete = () => { db.close(); resolve(); };
+                tx.onerror = () => { db.close(); reject(tx.error); };
+            };
+        });
+        let dialog = open(), form = dialog.querySelector('form');
+        check(dialog.open && dialog.getBoundingClientRect().width < innerWidth, '油猴菜单打开日期选择');
+        let start = form.elements.namedItem('start'), end = form.elements.namedItem('end');
+        check(Date.parse(end.value) - Date.parse(start.value) === 7200000, '默认最近两小时');
+        end.value = start.value;
+        const validStart = start.value;
+        start.value = '2099-01-01T00:00:00';
+        form.requestSubmit();
+        check(dialog.open && !captured && dialog.querySelector('[role=status]').textContent, '结束时间早于开始时间时提示');
+        start.value = validStart;
+        end.value = new Date(Date.parse(validStart) + 7200000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+        form.requestSubmit();
+        await waitForDownload();
+        check(captured?.type === 'application/zip' && filename.endsWith('.zip'), '下载 ZIP 文件');
+        let files = await zipFiles();
+        check(!storage.has(bulkyLegacyKey) && [...storage.keys()].some(key => key.startsWith('ai-marker-diagnostic-v2-slot-')),
+            '旧日志按容量淘汰，近期诊断正常保存');
+        check(!JSON.stringify(files).includes('homework-identity-') && !('homework' in files['阅卷记录.json'][0]),
+            '诊断包保留评分结果并排除作业姓名和班级');
+        check(files['阅卷记录.json'].length === 1 && files['阅卷记录.json'][0].finalScore === 2, '筛选两小时内阅卷记录');
+        check(files['运行日志.json'].some(row => row.at === recent) && !files['运行日志.json'].some(row => row.at === earlier),
+            '按同一时间筛选日志');
+        check(files['批改过程.json'][0]?.details.currentCount === 1600
+            && files['导出说明.json'].logCoverage.grading.firstAt === recent, '保存真实批阅份数和事件覆盖范围');
+        check(files['运行日志.json'].some(row => row.message.includes('脚本版本')), '包含本次运行日志');
+        check(files['配置摘要.json'].presets[0].scoring.maxScore === 3
+            && files['配置摘要.json'].providers.some(provider => provider.keyConfigured)
+            && files['配置摘要.json'].workflows.some(workflow => workflow.primary.model === 'custom/vision:pro')
+            && files['配置详情.json'].presets.list.default.answer === 'private-reference-answer'
+            && files['阅卷记录.json'][0].studentAnswer === 'private-student-answer'
+            && files['阅卷记录.json'][0].imageFiles[0] === '答卷图片/1/1.png'
+            && files['答卷图片/1/1.png']?.[0] === 137
+            && !/private-(?:provider-key|preset-secret|token)/.test(JSON.stringify(files)),
+            '评分设置与结果可用于排查');
+        await nextFrame();
+        dialog = open();
+        form = dialog.querySelector('form');
+        form.elements.namedItem('start').value = new Date(earlier - 60000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+        form.elements.namedItem('end').value = new Date(earlier + 60000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+        captured = undefined;
+        form.requestSubmit();
+        await waitForDownload();
+        files = await zipFiles();
+        check(files['阅卷记录.json'].length === 1 && files['阅卷记录.json'][0].finalScore === 3
+            && files['运行日志.json'].length === 1 && files['运行日志.json'][0].at === earlier, '自选时间导出此前记录');
+        check(files['导出说明.json'].formatVersion === 3 && files['配置详情.json'] && !files['批改过程.json'],
+            '旧日志可与详细配置一起导出，没有批改事件时省略该文件');
+    } catch (error) {
+        checks.push({ pass: false, label: error.message });
+    }
+    const result = { runId, width: innerWidth, passed: checks.every(item => item.pass), checks };
+    document.querySelector('#result').textContent = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+})();
+</script></html>

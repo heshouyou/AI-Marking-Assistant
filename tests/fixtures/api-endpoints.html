@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>5plus1API 端点切换</title>
+<script>
+const storage = new Map(), checks = [], requests = [];
+let outcomes = [], failStorage = false, cloudPolicy;
+const cloudRequests = [], flowRequests = [], authorizationTabs = [];
+const flowId = 'a'.repeat(32);
+let claimedAccount;
+window.GM_openInTab = url => {
+    const tab = { url, closed: false, close() { this.closed = true; } };
+    authorizationTabs.push(tab);
+    return tab;
+};
+window.GM_getValue = (key, fallback) => storage.get(key) ?? fallback;
+window.GM_deleteValue = key => storage.delete(key);
+window.GM_setValue = (key, value) => {
+    if (failStorage && key === 'ai-grading-providers-v2') throw Error('storage unavailable');
+    storage.set(key, value);
+};
+window.getUIRoot = () => document.body;
+window.showToast = () => {};
+window.GM_xmlhttpRequest = request => {
+    if (request.method === 'GET') {
+        if (new URL(request.url).pathname === '/v1/models') {
+            queueMicrotask(() => request.onload({ status: 200, finalUrl: request.url, responseText: '{"data":[{"id":"aimarker-fast"},{"id":"aimarker-pro"}]}' }));
+            return { abort() {} };
+        }
+        if (request.url.endsWith('/v1/account/wallet')) {
+            queueMicrotask(() => request.onload({ status: 200, responseText: '{"balance":0,"unit":"CNY"}' }));
+            return { abort() {} };
+        }
+        cloudRequests.push({ url: request.url, headers: request.headers, anonymous: request.anonymous });
+        queueMicrotask(() => cloudPolicy ? request.onload({ status: 200, finalUrl: request.url, responseText: JSON.stringify(cloudPolicy) }) : request.onerror());
+        return { abort() {} };
+    }
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/v1/account/script-flows')) {
+        flowRequests.push({ path, expectedAccountId: JSON.parse(request.data).expectedAccountId });
+        const expiresAt = Math.floor(Date.now() / 1000) + 600;
+        const data = path.endsWith('/script-flows') ? { id: flowId, expiresAt, pollAfter: 2 }
+            : path.endsWith('/claim') ? { ...claimedAccount, expiresAt } : null;
+        const timer = setTimeout(() => request.onload({ status: data ? 200 : 204,
+            finalUrl: request.url, responseText: JSON.stringify(data) }), 0);
+        return { abort() { clearTimeout(timer); request.onabort(); } };
+    }
+    const outcome = outcomes.shift();
+    const observed = { url: request.url, data: JSON.parse(request.data), authorization: request.headers.Authorization,
+        redirect: request.redirect, timeout: request.timeout, cancelled: false };
+    requests.push(observed);
+    const timer = setTimeout(() => {
+        if (outcome === 'network') request.onerror();
+        else if (outcome === 'timeout') request.ontimeout();
+        else if (outcome === 'ok') request.onload({ status: 200, finalUrl: request.url, responseText: '{"choices":[{"message":{"content":"收到"}}]}' });
+        else if (outcome === 'stream') {
+            request.onprogress({ responseText: 'data: {"choices":[{"delta":{"content":"已开始"}}]}\n\n' });
+            request.onerror();
+        }
+        else request.onload(outcome || {});
+    }, outcome === 'delayed' ? 1000 : 0);
+    return { abort() { clearTimeout(timer); observed.cancelled = true; request.onabort(); } };
+};
+</script>
+<script src="../../src/core/config.js"></script>
+<script src="../../src/core/state.js"></script>
+<script src="../../src/core/runtime.js"></script>
+<script src="../../src/core/score.js"></script>
+<script src="../../src/core/marker-account.js"></script>
+<script src="../../src/core/ai-engine.js"></script>
+<script src="../../src/core/preset.js"></script>
+<script src="../../src/core/prompt.js"></script>
+<script src="../../node_modules/@fiveplusone/embedded-ui/index.cjs"></script>
+<script src="../../src/core/ui-modal.js"></script>
+<script src="../../src/core/ui-settings.js"></script>
+<script src="../../src/core/updater.js"></script>
+<body><pre id="result"></pre>
+<script>
+(async () => {
+    const runId = new URLSearchParams(location.search).get('run');
+    const { DEFAULT_ENDPOINT: main, SHANGHAI_ENDPOINT: shanghai } = SCRIPT_CONFIG;
+    const accountPortal = 'https://platform.ai.five-plus-one.com';
+    const official = () => ProviderManager.getProvider('5plus1官方');
+    const get = id => document.getElementById(id);
+    const check = (value, label) => {
+        checks.push({ pass: Boolean(value), label });
+        if (!value) throw new Error(label);
+    };
+    const reset = (...responses) => { requests.length = 0; outcomes = responses; };
+    const tried = (...urls) => requests.map(request => request.url).join() === urls.join();
+    const usedTimeouts = (...timeouts) => requests.map(request => request.timeout).join() === timeouts.join();
+    const waitForRetry = abortableGradingDelay;
+    abortableGradingDelay = (_, signal) => waitForRetry(25, signal);
+    const busy = { status: 503, responseText: '{"error":{"message":"overloaded"}}' };
+    const rateLimited = { status: 429, responseText: '{"error":{"message":"rate limit"}}' };
+    const start = () => {
+        showOnboardingDialog(true);
+        get('ob-api-choice').click();
+        get('ob-apikey').value = 'fixture-key';
+        return get('ob-next').onclick();
+    };
+    FivePlusOneEmbeddedUI.installBoundary(document, ['.ai-modal-overlay', '#ai-grading-settings']);
+    try {
+        reset('ok');
+        check((await verifyOfficialApiKey('fixture-key')).endpoint === main && tried(main), '主端点可用时只访问主端点');
+        reset({ status: 401, responseText: '{"error":{"message":"invalid"}}' });
+        await start();
+        check(tried(main) && get('ob-status').textContent.includes('密钥无效') && !official().apiKey, '密钥错误提示重新输入');
+        hideOnboardingDialog();
+        reset(rateLimited, busy, busy, busy, busy, 'network');
+        check((await verifyOfficialApiKey('fixture-key')).reason === 'busy' && tried(main, main, main, main, main, shanghai)
+            && usedTimeouts(15000, 30000, 60000, 120000, 240000, 30000),
+            '繁忙时延长等待到 240 秒，另一条线路连不上时仍保留繁忙结果');
+        reset({ status: 429, responseText: '{"error":{"code":"insufficient_quota"}}' });
+        check((await verifyOfficialApiKey('fixture-key')).reason === 'balance' && tried(main), '余额不足直接提示充值');
+        reset('network', 'network', 'network');
+        await start();
+        check(tried(main, main, shanghai) && get('ob-status').textContent.includes('暂时无法连接') && official().endpoint === main && !official().apiKey,
+            '两端点都不可用时保留原配置');
+        hideOnboardingDialog();
+        const blocked = { status: 200, responseText: '<html>Gateway</html>' };
+        reset(blocked, blocked, 'ok');
+        check((await verifyOfficialApiKey('fixture-key')).endpoint === shanghai && tried(main, main, shanghai), '网页拦截响应触发备用端点');
+        const redirected = { status: 200, finalUrl: 'https://other.example', responseText: '{"choices":[{"message":{}}]}' };
+        reset(redirected, redirected, 'ok');
+        check((await verifyOfficialApiKey('fixture-key')).endpoint === shanghai && tried(main, main, shanghai)
+            && requests.every(r => r.redirect === 'error'), '验证限制在已配置的官方域名');
+        reset('delayed');
+        const pending = start();
+        await Promise.resolve();
+        get('ob-api-back').click();
+        await pending;
+        check(tried(main) && requests[0].cancelled && get('ob-api-choice') && !official().apiKey,
+            '从密钥页返回时取消验证且不保存');
+        get('ob-skip').click();
+        reset('timeout', 'network', 'network', 'ok');
+        await start();
+        check(tried(main, main, main, shanghai) && get('ob-preset-name') && official().endpointLine === 'default' && official().apiKey === 'fixture-key'
+            && document.querySelector('.ai-modal-body [role="status"]').textContent.includes('上海备用端点'), '备用验证成功后保存密钥并保留云控默认选择');
+        check(requests.every(r => r.data.messages.length === 1 && r.data.messages[0].content === '回复：收到'), '使用独立的验证消息');
+        hideOnboardingDialog();
+        ProviderManager.init();
+        check(ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === main, '重载后仍跟随云控默认端点');
+        check(ProviderManager.saveOfficialConnection('backup'), '可以固定选择上海备用端点');
+        reset('ok');
+        check((await verifyOfficialApiKey('fixture-key', { endpoint: official().endpoint })).endpoint === shanghai && tried(shanghai), '已选备用端点重新验证时直接使用');
+        SCRIPT_CONFIG.CHANNEL = 'dev';
+        check(getChannelName() === 'dev' && getChannelUrls().manifestUrl === SCRIPT_CONFIG.CHANNELS.dev.manifestUrl,
+            '安装开发版后默认检查开发渠道');
+        storage.set('ai-grading-channel', 'preview');
+        check(getChannelName() === 'preview', '尊重手动选择的更新渠道');
+        storage.delete('ai-grading-channel');
+        showOnboardingDialog(true, 'first-launch');
+        const loginChoice = document.querySelector('#ai-onboarding [data-marker-login]');
+        const apiChoice = get('ob-api-choice');
+        check(get('ob-skip').tagName === 'A' && getComputedStyle(loginChoice).minHeight === '44px',
+            '首次使用的稍后设置是低强调链接，登录动作有完整点击区域');
+        check(getComputedStyle(loginChoice.closest('.ai-modal-card')).backgroundColor === 'rgb(255, 255, 255)'
+            && apiChoice.tagName === 'A' && apiChoice.textContent === '或使用已有 API 密钥'
+            && apiChoice.previousElementSibling === loginChoice
+            && Math.abs(apiChoice.offsetTop - loginChoice.offsetTop) < 2
+            && getComputedStyle(apiChoice).textDecorationLine === 'underline'
+            && apiChoice.offsetHeight >= 44,
+            '登录和已有密钥入口并列，统一浅色，备选入口保留链接样式和触控区域');
+        check(!get('ob-apikey') && !get('ob-next'), '连接选择页展示登录和密钥入口');
+        const hashBefore = location.hash;
+        apiChoice.click();
+        check(get('ob-title').textContent === '输入 API 密钥' && get('ob-next').textContent === '验证并继续'
+            && !loginChoice.isConnected && document.activeElement === get('ob-apikey') && location.hash === hashBefore,
+            '进入独立密钥页后聚焦输入框');
+        const keyLink = get('ob-get-apikey');
+        const keyUrl = new URL(keyLink.href);
+        check(keyLink.textContent === '获取 API 密钥' && keyLink.target === '_blank'
+            && keyUrl.origin === accountPortal && keyUrl.searchParams.get('redirect') === '/keys',
+            '密钥页可以打开官方密钥管理');
+        get('ob-apikey').value = 'fixture-draft';
+        get('ob-api-back').click();
+        check(get('ob-title').textContent === '连接批改服务' && !get('ob-apikey')
+            && document.activeElement === get('ob-api-choice'), '返回连接选择页并恢复键盘焦点');
+        get('ob-api-choice').click();
+        check(get('ob-apikey').value === 'fixture-draft' && official().apiKey === 'fixture-key',
+            '再次打开密钥页时保留未保存的输入');
+        get('ob-api-back').click();
+        storage.set('ai-grading-channel', 'stable');
+        handleUpdateResult('99.0.0', {}, false);
+        check(!get('ai-update-dialog'), '首次设置期间延迟自动更新提醒');
+        get('ob-skip').click();
+        check(get('ai-update-dialog') && !get('ai-update-dialog').hidden, '离开引导后展示待处理更新');
+        showOnboardingDialog(true, 'first-launch');
+        check(get('ai-update-dialog').hidden, '新引导打开时隐藏已显示的自动更新提醒');
+        get('ob-skip').click();
+        get('ai-update-dialog').remove();
+        storage.delete('ai-grading-channel');
+        window.getChannelName = window.getBuildChannel = window.getBuildChannelLabel = () => 'dev';
+        window.markUnsavedChanges = () => {};
+        setupSettingsMenuLayout = () => {};
+        loadSettings = () => {};
+        renderChangelog = () => {};
+        renderPresetDropdown = () => {};
+        fillFormFromActivePreset = () => {};
+        createSettingsPanel({ deferOpen: true });
+        get('ai-grading-settings').style.display = 'block';
+        renderProviderDropdown();
+        get('ai-provider').value = '5plus1官方';
+        handleProviderChange();
+        const select = get('official-endpoint'), custom = get('custom-endpoint-field');
+        check(!get('manual-api-field').open && !get('official-account-field').hidden
+            && get('btn-del-provider').hidden && !select.closest('details').open
+            && document.querySelector('[data-marker-login]').textContent.includes('登录五加一账号'),
+            '官方设置显示账号登录，手动密钥和选线按需展开');
+        const fixtureAccountKey = 'sk-' + 'd'.repeat(32);
+        storage.set(MARKER_ACCOUNT_KEY, { accountId: 17, apiKey: fixtureAccountKey });
+        get('ai-grading-settings').dispatchEvent(new Event('marker-account-refresh'));
+        check(get('manual-api-field').hidden && !document.querySelector('[data-marker-billing]').hidden
+            && !document.querySelector('[data-marker-linked]').hidden,
+            '已连接账号后设置隐藏手填密钥并提供余额入口');
+        reset(busy, 'ok');
+        await get('official-route-test').onclick();
+        check(tried(shanghai, shanghai) && get('official-route-test-status').textContent.includes('上海')
+            && get('official-route-use-tested').hidden && official().endpointLine === 'backup',
+            '设置页遇到服务繁忙时重试当前线路，恢复后继续使用');
+        reset('timeout', 'timeout', 'timeout', 'timeout', 'timeout', 'network');
+        await get('official-route-test').onclick();
+        check(tried(shanghai, shanghai, shanghai, shanghai, shanghai, main) && get('official-route-test-status').textContent.includes('响应超时')
+            && get('official-route-use-tested').hidden, '设置页显示响应超时并保留线路选择');
+        reset('delayed');
+        const routeTest = get('official-route-test');
+        const runningTest = routeTest.onclick();
+        await Promise.resolve();
+        check(routeTest.textContent === '取消测试', '设置页在等待线路时提供取消操作');
+        await routeTest.onclick();
+        await runningTest;
+        check(tried(shanghai) && requests[0].cancelled && routeTest.textContent === '测试线路'
+            && get('official-route-test-status').textContent.includes('已取消'), '取消线路检测后中止请求并恢复测试按钮');
+        const tokenEntry = new URL(markerAccountPortalUrl('/keys'));
+        check(tokenEntry.origin === accountPortal && tokenEntry.pathname === '/sign-in'
+            && tokenEntry.searchParams.get('provider') === '5plus1-account'
+            && tokenEntry.searchParams.get('redirect') === '/keys', '密钥管理通过控制台发起五加一登录');
+        reset({ status: 401, responseText: '{"error":{"message":"invalid"}}' });
+        await get('official-route-test').onclick();
+        check(tried(shanghai) && get('official-route-test-status').textContent.includes('密钥'),
+            '密钥错误直接显示提示');
+        reset('network', 'network', 'timeout', 'ok');
+        await get('official-route-test').onclick();
+        check(tried(shanghai, shanghai, main, main) && usedTimeouts(15000, 30000, 60000, 120000)
+            && get('official-route-test-status').textContent.includes('主端点')
+            && !get('official-route-use-tested').hidden, '已连接账号可测试线路并选择已连通的备用线路');
+        const walletEntry = new URL(markerAccountPortalUrl());
+        check(walletEntry.origin === accountPortal && walletEntry.searchParams.get('redirect') === '/wallet',
+            '余额入口在控制台打开钱包');
+        get('official-route-use-tested').click();
+        check(official().endpointLine === 'primary', '用户确认后固定使用通过测试的线路');
+        ProviderManager.saveOfficialConnection('backup');
+        refreshOfficialEndpointOptions();
+        const until = async predicate => {
+            const deadline = Date.now() + 2000;
+            while (!predicate() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+        };
+        reset('timeout', 'timeout', 'timeout', 'timeout', 'ok');
+        showOnboardingDialog(true, 'first-launch');
+        check(get('ob-next').disabled && !get('ob-apikey'), '已授权的引导直接进入线路检测，不出现密钥框');
+        await until(() => get('ob-next')?.textContent === '配置批改方案');
+        check(tried(shanghai, shanghai, shanghai, shanghai, shanghai) && usedTimeouts(15000, 30000, 60000, 120000, 240000)
+            && get('ob-status').textContent.includes('上海') && !officialApiFallback,
+            '初次连接遇到超时会重试当前线路，成功后可以继续');
+        hideOnboardingDialog();
+        reset('network', 'network', 'ok');
+        showOnboardingDialog(true, 'first-launch');
+        await until(() => get('ob-next')?.textContent === '配置批改方案');
+        check(tried(shanghai, shanghai, main) && get('ob-status').textContent.includes('主端点') && officialApiFallback?.line === 'primary'
+            && document.activeElement === get('ob-next') && !get('ob-api-manual'),
+            '备用线路通过后启用并聚焦配置批改方案');
+        get('ob-next').click();
+        check(get('ob-preset-name'), '成功页主操作进入方案配置');
+        get('ob-preset-name').value = '线路验证后的方案';
+        let choice = document.querySelector('input[name="ob-grading-mode"][value="normal"]');
+        choice.focus();
+        check(document.activeElement === choice, '引导中的批改模式可用键盘聚焦');
+        choice.click();
+        check(document.activeElement === document.querySelector('input[name="ob-grading-mode"]:checked'), '选择批改模式后保留焦点');
+        get('ob-next').click();
+        const workflows = [...document.querySelectorAll('input[name="ob-workflow"]')];
+        check(workflows.map(input => input.value).join() === 'fast,dual' &&
+            workflows[0].checked && get('ob-single-title').textContent.includes('单评模式') &&
+            get('ob-single-title').textContent.includes('推荐') && get('ob-dual-title').textContent === '双评模式',
+            '首次配置默认推荐单评，并提供双评选项');
+        const card = get('ai-onboarding').querySelector('.ai-onboarding-workflow');
+        const content = card.querySelector('.ai-modal-body');
+        check(content.children.length === 1 && content.firstElementChild.getAttribute('role') === 'radiogroup' &&
+            content.firstElementChild.children.length === 2 &&
+            content.innerText.trim().replace(/\s+/g, ' ') === [
+                '单评模式 推荐 单个 AI 评分，速度快、费用低，适合大多数日常题型。',
+                '双评模式 两个 AI 独立评分，分差较大时自动仲裁复核，适合分值高或较复杂的题目。'
+            ].join(' '), '首次引导正文仅显示两张评分方式卡片及一句说明');
+        const aboutTitles = [...get('ai-grading-settings').querySelectorAll('.about-section-title')].map(title => title.textContent);
+        check(aboutTitles.includes('帮助与支持') && !aboutTitles.includes('运行统计'), '设置关于页提供产品帮助入口');
+        check(getComputedStyle(card).colorScheme.includes('light') && getComputedStyle(card).backgroundColor === 'rgb(255, 255, 255)' &&
+            workflows.every(input => input.closest('label').offsetHeight >= 44) &&
+            [...card.querySelectorAll('.ai-modal-footer button')].every(button => button.offsetHeight >= 44) &&
+            card.scrollWidth <= card.clientWidth, '深色系统下保持浅色，卡片和按钮可触控且不横向溢出');
+        await window.__captureBrowserFixture?.('assessment-workflows');
+        choice = workflows[1];
+        choice.focus();
+        check(document.activeElement === choice, '引导中的工作流可用键盘聚焦');
+        choice.click();
+        check(document.activeElement === document.querySelector('input[name="ob-workflow"]:checked'), '选择工作流后保留焦点');
+        await window.__captureBrowserFixture?.('dual-selected');
+        get('ob-next').click();
+        check(get('ob-total-score')?.type === 'number', '整题批改可以在引导填写满分');
+        get('ob-skip-ctx').click();
+        check(get('ob-title').textContent === '方案已保存' && get('ob-start').textContent === '补充批改资料'
+            && PresetManager.data.list['线路验证后的方案'].gradingMode === 'normal'
+            && PresetManager.data.list['线路验证后的方案'].workflowId === 'dual', '稍后填写时保存方案并明确引导补齐必填资料');
+        const openPanel = openSettingsPanel;
+        const switchPage = switchSettingsPage;
+        let destination;
+        try {
+            openSettingsPanel = () => {};
+            switchSettingsPage = page => { destination = page; };
+            get('ob-start').click();
+            await until(() => destination);
+            check(destination === 'grading', '补充批改资料直接打开批改设置');
+        } finally {
+            openSettingsPanel = openPanel;
+            switchSettingsPage = switchPage;
+        }
+        reset(busy, rateLimited, 'network', 'network', 'network');
+        showOnboardingDialog(true, 'first-launch');
+        await until(() => get('ob-next')?.textContent === '重试线路测试');
+        check(tried(shanghai, shanghai, shanghai, shanghai, main) && get('ob-status').textContent.includes('繁忙'),
+            '初次连接检测到持续繁忙时提示稍后重试');
+        hideOnboardingDialog();
+        reset('network', 'network', 'network');
+        showOnboardingDialog(true, 'first-launch');
+        await until(() => get('ob-next')?.textContent === '重试线路测试');
+        check(get('ob-next').textContent === '重试线路测试' && get('ob-status').textContent.includes('暂时无法连接') && !get('ob-apikey'),
+            '连接失败时保留账号状态和重试动作');
+        hideOnboardingDialog();
+
+        const rejected = { status: 401, responseText: '{"error":{"message":"invalid"}}' };
+        const replacementKey = 'sk-' + 'e'.repeat(32);
+        const cancelAuthorization = () => get('ai-onboarding')?.querySelector('[data-marker-cancel]');
+        reset(rejected, 'ok');
+        showOnboardingDialog(true, 'first-launch');
+        await until(() => get('ob-next')?.textContent === '重新连接账号');
+        check(get('ob-next').textContent === '重新连接账号' && document.activeElement === get('ob-next')
+            && tried(shanghai) && requests[0].authorization === 'Bearer ' + fixtureAccountKey && !get('ob-apikey'),
+            '账号凭据被拒绝时提示重新连接，检测请求使用当前账号密钥');
+        get('ob-next').click();
+        check(flowRequests.length === 0, '脚本触发的点击不能开启账号授权');
+        const reconnect = () => get('ob-next').onclick({ isTrusted: true });
+        let authorization = reconnect();
+        await until(() => authorizationTabs.length === 1);
+        check(get('ob-status').textContent.includes('新标签页') && document.activeElement === cancelAuthorization()
+            && flowRequests[0].expectedAccountId === 17 && authorizationTabs[0].url.endsWith(flowId),
+            '重新连接在新标签页请求当前账号授权，页面可取消');
+        cancelAuthorization().click();
+        await authorization;
+        check(authorizationTabs[0].closed && markerManagedAccount().apiKey === fixtureAccountKey
+            && get('ob-status').textContent.includes('已取消') && get('ob-next').textContent === '重新连接账号'
+            && requests.length === 1, '取消授权保留原连接，仍可重新连接');
+
+        claimedAccount = { accountId: 23, apiKey: replacementKey, uploadToken: 'fixture-wrong-account' };
+        await reconnect();
+        check(markerManagedAccount().accountId === 17 && markerManagedAccount().apiKey === fixtureAccountKey
+            && get('ob-status').textContent.includes('当前已连接') && requests.length === 1,
+            '授权另一账号时保留当前连接，不重复检测');
+        claimedAccount = { accountId: 17, apiKey: replacementKey, uploadToken: 'fixture-reconnected' };
+        await reconnect();
+        check(authorizationTabs[2].closed && markerManagedAccount().apiKey === replacementKey
+            && tried(shanghai, shanghai) && requests[1].authorization === 'Bearer ' + replacementKey
+            && get('ob-next').textContent === '配置批改方案' && get('ob-status').textContent.includes('已通过测试')
+            && get('api-key').value === 'fixture-key' && !get('ai-onboarding').innerHTML.includes(replacementKey),
+            '同账号重新授权后自动用回调保存的密钥检测线路并允许继续');
+        hideOnboardingDialog();
+
+        reset(rejected, 'ok');
+        showOnboardingDialog(true, 'first-launch');
+        await until(() => get('ob-next')?.textContent === '重新连接账号');
+        claimedAccount = { ...claimedAccount, uploadToken: 'fixture-reauthorized' };
+        await reconnect();
+        check(markerManagedAccount().uploadToken === 'fixture-reauthorized' && tried(shanghai, shanghai)
+            && requests.every(request => request.authorization === 'Bearer ' + replacementKey)
+            && get('ob-next').textContent === '配置批改方案', '授权返回相同密钥时仍重新检测线路');
+        hideOnboardingDialog();
+
+        reset(rejected);
+        showOnboardingDialog(true, 'first-launch');
+        await until(() => get('ob-next')?.textContent === '重新连接账号');
+        authorization = reconnect();
+        await until(() => authorizationTabs.length === 5);
+        hideOnboardingDialog();
+        await authorization;
+        check(!get('ai-onboarding') && authorizationTabs[4].closed && requests.length === 1
+            && markerManagedAccount().uploadToken === 'fixture-reauthorized', '离开引导中止授权且保留账号');
+
+        const accountCall = ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast');
+        check(accountCall.officialAccountId === 17 && !accountCall.apiKey &&
+            !document.documentElement.innerHTML.includes(fixtureAccountKey) && get('api-key').value === 'fixture-key',
+            '账号密钥仅在实际请求时读取，手填密钥独立保留');
+        const beforeBlockedCall = requests.length;
+        await callAIOnce('模拟请求', [], { ...accountCall, endpoint: 'https://other.example/v1/chat/completions' })
+            .then(() => { throw Error('账号密钥必须限定在官方端点'); }, () => {});
+        check(requests.length === beforeBlockedCall, '第三方端点无法使用五加一账号密钥');
+        check(await disconnectMarkerAccount() && ProviderManager.getCallConfig('5plus1官方','aimarker-fast').apiKey === 'fixture-key',
+            '断开账号后恢复手填密钥');
+        get('ai-grading-settings').dispatchEvent(new Event('marker-account-refresh'));
+        check(select.value === 'backup' && custom.hidden && !get('official-endpoint-field').hidden
+            && get('official-route-selection').textContent.includes('上海'), '线路设置入口显示当前选择');
+        const change = endpoint => { select.value = endpoint; select.dispatchEvent(new Event('change')); };
+        change('primary');
+        check(official().endpoint === main && official().apiKey === 'fixture-key', '切换端点保留 API 密钥');
+        failStorage = true;
+        change('backup');
+        check(select.value === 'primary' && official().endpoint === main, '保存失败恢复已保存的选择');
+        failStorage = false;
+        change('backup');
+        check(JSON.parse(storage.get('ai-grading-providers-v2')).providers['5plus1官方'].endpoint === shanghai, '手动切换持久保存');
+        get('ai-provider').value = 'OpenAI兼容';
+        handleProviderChange();
+        check(get('official-endpoint-field').hidden && !custom.hidden && get('api-endpoint').value.includes('api.openai.com'), '自定义服务保持网关配置');
+        check(get('manual-api-field').open && get('official-account-field').hidden, '自定义服务直接展示手填设置');
+        await officialModelRequest;
+        const routingRequests = cloudRequests.filter(request => request.url === SCRIPT_CONFIG.API_ROUTING_URL);
+        const modelRequests = cloudRequests.filter(request => request.url === SCRIPT_CONFIG.API_MODELS_URL);
+        check(routingRequests.length === 1 && modelRequests.length === 3 &&
+            [...routingRequests, ...modelRequests].every(request => request.anonymous && !request.headers),
+            '线路和模型目录的读取及两次重试均独立于密钥与答卷');
+        const cloudMain = 'https://regional-fixture.ai.five-plus-one.com/v1/chat/completions';
+        cloudPolicy = { revision: 2, official: { endpoint: cloudMain, backupEndpoint: shanghai } };
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        check(getOfficialApiEndpoint('primary') === cloudMain && official().endpointLine === 'backup', '新版云控覆盖默认地址并保留用户端点选择');
+        cloudPolicy = { revision: 3, official: { endpoint: 'https://api.ai.five-plus-one.com.other.example/v1/chat/completions', backupEndpoint: shanghai } };
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        check(getOfficialApiEndpoint('primary') === cloudMain && officialApiRoutes.revision === 2, '拒绝不受信任的云控地址');
+        const grading = { endpoint: main, officialApiLine: 'primary', apiKey: 'fixture-key', model: 'aimarker-fast', gradingRequest: true,
+            [STUDENT_GRADING_EVIDENCE]: { status: 'readable', answer: '模拟答案' } };
+        reset('network', 'ok');
+        check(await callAI('评分练习', [], grading) === '收到' && tried(cloudMain, shanghai), '批改遇到连接错误时切换备用端点');
+        reset('ok');
+        check(await callAI('评分练习', [], grading) === '收到' && tried(shanghai), '后续批改沿用已验证的端点');
+        officialApiFallback = null;
+        const requestId = '20260101000000123456789abcdef12Abcde123';
+        const unavailable = {
+            status: 500, responseHeaders: 'x-oneapi-request-id: ' + requestId + '\r\n',
+            responseText: JSON.stringify({ error: { code: '', type: 'new_api_error',
+                message: '数据库出错，请联系管理员 (request id: ' + requestId + ')' } })
+        };
+        reset('network', unavailable, 'ok');
+        check(await callAI('评分练习', [], grading) === '收到' && tried(cloudMain, shanghai, cloudMain),
+            '备用线路鉴权中断时回到原线路完成评分');
+        reset('ok');
+        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'backup' }) === '收到' && tried(cloudMain),
+            '下一份答卷避开暂时不可用的线路');
+        reset(unavailable);
+        await callAI('评分练习', [], grading).then(() => { throw Error('未识别线路不可用'); }, error => {
+            check(tried(cloudMain) && gradingFailureMessage(error) === '评分线路暂时不可用，请稍后重试',
+                '两条线路都不可用时停止发送并提示稍后重试');
+        });
+        resetOfficialRouteHealth();
+        reset({ status: 200, responseText: 'data: {"choices":[{"finish_reason":"content_filter"}]}\n\n' });
+        await callAI('评分练习', [], { ...grading, retryPolicy: { maxRetries: 0 } }).then(() => { throw Error('过滤后仍采用了评分'); }, error => {
+            const message = gradingFailureMessage(error);
+            check(tried(cloudMain) && message.includes('敏感词') && message.includes('可能包含涉政内容'),
+                '触发内容过滤时提示核对敏感词并停止本次评分');
+        });
+        reset('stream');
+        await callAI('评分练习', [], grading).then(() => { throw Error('未识别流中断'); }, () => {});
+        check(tried(cloudMain), '已开始输出的评分请求不跨端点重放');
+        reset('network');
+        const customUrl = 'https://custom.example/v1/chat/completions';
+        await callAI('评分练习', [], { ...grading, officialApiLine: undefined, endpoint: customUrl, retryPolicy: { maxRetries: 0 } })
+            .then(() => { throw Error('未识别自定义线路错误'); }, () => {});
+        check(tried(customUrl), '第三方服务仍走自己的端点');
+        const hongKong = 'https://api-hk.ai.five-plus-one.com/v1/chat/completions';
+        const shaoxing = 'https://api-sx.ai.five-plus-one.com/v1/chat/completions';
+        storage.delete('ai-marker-official-api-routes-v3');
+        storage.set('ai-marker-official-api-routes', { revision: 4, official: { endpoint: main, backupEndpoint: shanghai } });
+        officialApiRoutes = builtInOfficialRoutes;
+        cloudPolicy = { revision: 4, official: { defaultEndpointId: 'primary', fallbackEndpointId: 'backup', endpoints: [
+            { id: 'primary', name: '主端点（自动分流）', endpoint: main },
+            { id: 'hongKong', name: '香港端点', endpoint: hongKong },
+            { id: 'shaoxing', name: '绍兴端点', endpoint: shaoxing },
+            { id: 'backup', name: '上海备用端点', endpoint: shanghai },
+        ] } };
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        get('ai-provider').value = '5plus1官方';
+        handleProviderChange();
+        check(Array.from(select.options, option => option.textContent).join('|') === '自动选择（主端点）|主端点（自动分流）|香港端点|绍兴端点|上海备用端点',
+            '旧脚本已缓存同修订号时仍能读取四条云控线路');
+        change('hongKong');
+        check(official().endpoint === hongKong && official().apiKey === 'fixture-key', '香港端点使用原有密钥');
+        reset('ok');
+        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'hongKong' }) === '收到' && tried(hongKong), '香港端点实际用于批改');
+        change('shaoxing');
+        ProviderManager.init();
+        check(ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === shaoxing
+            && official().endpointLine === 'shaoxing', '绍兴端点重载后继续使用');
+        reset('network', 'ok');
+        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'shaoxing' }) === '收到'
+            && tried(shaoxing, shanghai), '绍兴不可达时使用上海备用端点');
+        check(!applyOfficialApiRoutes({
+            revision: 5, official: { endpoint: main, backupEndpoint: shanghai, shaoxingEndpoint: main },
+        }) && getOfficialApiEndpoint('shaoxing') === shaoxing, '拒绝重复地址和不正确的绍兴旧版配置');
+        const newUrl = 'https://api-ai-sx.ai.five-plus-one.com/v1/chat/completions';
+        const endpoints = [
+            { id: 'primary', name: '自动分流', endpoint: main },
+            { id: 'hongKong', name: '香港直连', endpoint: hongKong },
+            { id: 'shaoxing', name: '绍兴直连', endpoint: newUrl },
+            { id: 'backup', name: '上海备用端点', endpoint: shanghai },
+        ];
+        const cloudList = { defaultEndpointId: 'hongKong', fallbackEndpointId: 'backup', endpoints };
+        cloudPolicy = { revision: 6, official: cloudList };
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        refreshOfficialEndpointOptions();
+        check(select.value === 'shaoxing' && select.selectedOptions[0].textContent === '绍兴直连'
+            && ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === newUrl,
+            '保留手选端点 ID，显示云控名称并使用更新后的地址');
+        check(getOfficialApiEndpoint('default') === hongKong && getOfficialApiEndpoint('primary') === main, '默认 ID 和固定主端点各自独立');
+        change('default');
+        ProviderManager.init();
+        check(official().endpointLine === 'default' && official().apiKey === 'fixture-key', '跟随默认选择可保存，保留密钥');
+        const extraUrl = 'https://api-third.ai.five-plus-one.com/v1/chat/completions';
+        const extra = { id: 'third-route', name: '<新线路>', endpoint: extraUrl };
+        cloudPolicy = { revision: 7, official: { ...cloudList, defaultEndpointId: extra.id, endpoints: [...endpoints, extra] } };
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        refreshOfficialEndpointOptions();
+        check(select.value === 'default' && select.selectedOptions[0].textContent === '自动选择（<新线路>）'
+            && select.options.length === 6, '新增线路可直接显示，跟随默认的用户收到新地址');
+        reset('ok');
+        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'default' }) === '收到' && tried(extraUrl), '批改使用云控默认地址');
+        change(extra.id);
+        const badCloud = { ...cloudList, endpoints: [...endpoints, { ...extra, endpoint: 'https://example.invalid/v1/chat/completions' }] };
+        check(!applyOfficialApiRoutes({ revision: 8, official: badCloud })
+            && !applyOfficialApiRoutes({ revision: 8, official: { ...cloudList, endpoints: [...endpoints, endpoints[0]] } })
+            && !applyOfficialApiRoutes({ revision: 8, official: { ...cloudList, defaultEndpointId: 'missing' } })
+            && getOfficialApiEndpoint(extra.id) === extraUrl, '拒绝不受信任的地址、重复端点和不存在的默认端点');
+        const cacheKey = 'ai-marker-official-api-routes-v3';
+        check(storage.get(cacheKey)?.official?.endpoints.at(-1)?.id === extra.id, '保存云控端点清单');
+        officialApiRoutes = builtInOfficialRoutes;
+        cloudPolicy = undefined;
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        check(getOfficialApiEndpoint('shaoxing') === newUrl && getOfficialApiEndpoint(extra.id) === extraUrl,
+            '云控短暂不可用时沿用最近的有效配置');
+        cloudPolicy = { revision: 8, official: cloudList };
+        officialApiRoutingChecked = 0;
+        await refreshOfficialApiRoutes();
+        refreshOfficialEndpointOptions();
+        check(select.value === 'default' && ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === hongKong,
+            '下线的手选端点改用当前默认端点');
+
+        storage.set(MARKER_ACCOUNT_KEY, { accountId: 17, apiKey: fixtureAccountKey });
+        storage.set(MARKER_ACTIVE_CONNECTION, 'pending-connection');
+        storage.set(QUESTION_ONBOARDING_DISABLED, true);
+        showConfirmModal = async () => true;
+        await get('btn-reset-config').onclick();
+        check(!markerManagedAccount() && !storage.has(MARKER_ACTIVE_CONNECTION)
+            && !storage.get(QUESTION_ONBOARDING_DISABLED) && storage.get('ai-grading-show-onboarding')
+            && !ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').apiKey,
+            '恢复默认设置清除本机账号连接、待授权状态和手填密钥，并恢复引导');
+    } catch (error) { checks.push({ pass: false, label: String(error.message) }); }
+    get('result').textContent = btoa(unescape(encodeURIComponent(JSON.stringify({ runId, width: innerWidth, passed: checks.every(item => item.pass), checks }))));
+})();
+</script>

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>在线阅卷练习</title>
+<div id="reviewPanel" hidden>回评</div>
+<div id="td-rpe-title" hidden>第56-65题</div>
+<span id="span_mt_pwd">练习卷 A</span>
+<input type="hidden" name="input-rpe-title" value="练习卷 A">
+<input type="hidden" id="hdMarkPic" value="fixture-a">
+<img id="imageFullScreen" data-stu="fixture-a" src="/__fixture/answer.svg" alt="练习答卷">
+<label><input type="radio" name="mode" id="rdKeyboard">键盘打分</label>
+<label><input type="radio" name="mode" id="rdMouse" checked>鼠标打分</label>
+<label><input type="radio" name="mode" id="rdSteps">分步打分</label>
+<label><input type="checkbox" id="autoSubmit" checked>自动提交</label>
+<div id="panelKey">
+    <div class="panel-item-input">
+        <label class="control-label" for="score1">第（1）问：</label>
+        <input class="ipt_score" id="score1"><font class="text-error"><span>6</span></font>
+    </div>
+    <div class="panel-item-input">
+        <label class="control-label" for="score2">第（2）问：</label>
+        <input class="ipt_score" id="score2"><font class="text-error"><span>7</span></font>
+    </div>
+</div>
+<button id="submitMark">提交</button>
+<div id="zeroCheckModal" hidden><button id="btn_0_ok">确认零分</button></div>
+<div id="myModal" hidden>已完成阅卷任务，老师您辛苦了</div>
+<pre id="result"></pre>
+<script>
+    const store = {};
+    window.GM_getValue = (key, fallback) => store[key] ?? fallback;
+    window.GM_setValue = (key, value) => { store[key] = value; };
+    window.GM_registerMenuCommand = () => {};
+    window.GM_xmlhttpRequest = options => { queueMicrotask(() => options.onerror?.()); return { abort() {} }; };
+    window.unsafeWindow = window;
+    const bfzks = location.hostname === 'www.bfzks.com';
+    const jtyjy = location.hostname === 'jtyjy.onlyets.com';
+    const v6 = jtyjy || location.hostname === 'mxlm.onlyets.com';
+    const markviewLegacyMap = function () {};
+    markviewLegacyMap.prototype.get = () => undefined;
+    markviewLegacyMap.prototype.put = () => {};
+    if (bfzks || v6) window.Map = markviewLegacyMap;
+
+    function scoreChoices(maxScore, step = 0.5) {
+        return Array.from({ length: maxScore / step + 1 }, (_, index) => '<li data-value="' + index * step + '"></li>').join('');
+    }
+    if (v6) {
+        document.querySelector('#td-rpe-title').insertAdjacentHTML('afterend',
+            '<label id="lblTSub">题号：</label><div class="btn-group"><button class="dropdown-toggle">19.1（一评）</button></div>');
+        document.querySelector('#score1').id = 'txtfixtureA';
+        document.querySelector('#score2').id = 'txtfixtureB';
+        document.querySelector('#panelKey').insertAdjacentHTML('afterend',
+            '<div id="tabMouse" hidden><ul id="ulfixtureA" class="ul_score">' + scoreChoices(6) +
+            '</ul><ul id="ulfixtureB" class="ul_score">' + scoreChoices(7) + '</ul></div>');
+    }
+</script>
+<script src="/__fixture/ai_marker.user.js"></script>
+<script>
+    (async () => {
+        const checks = [];
+        const check = (pass, label) => {
+            if (!pass) throw new Error(label);
+            checks.push({ pass: true, label });
+        };
+        try {
+            const adapter = window.__AI_MARKER_ADAPTER__;
+            const platformName = jtyjy ? '金太阳考试服务云平台' : v6 ? '辽宁名校联盟阅卷服务平台' : bfzks ? '百分智考试服务' : '悦卷通阅卷';
+            check(adapter?.id === 'ruiya' && adapter.name === platformName, '阅卷入口与平台名称');
+            if (bfzks) {
+                check(adapter.getQuestionContext()?.question === '第56-65题', '识别百分智原生题块名称');
+            }
+            if (v6) {
+                check(adapter.getQuestionContext()?.question === '19.1（一评）', '读取当前题号');
+            }
+            if (bfzks || v6) {
+                check(window.Map === markviewLegacyMap, '保留阅卷页面的原生脚本行为');
+                if (document.readyState === 'loading') {
+                    await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+                }
+                const formula = window.__aiMarkdownRenderer.render('$x^2$');
+                check(formula.includes('class="katex"'), '页面使用旧版 Map 时仍可显示公式');
+            }
+            check(await adapter.detectMarkingPage(), '识别阅卷页面');
+            const [image] = await adapter.gatherAnswerImages();
+            check(image === document.querySelector('#imageFullScreen').src, '读取当前答题图');
+            const inputs = adapter.getScoreInputs();
+            check(inputs.map(input => input.maxScore).join(',') === '6,7', '提取两问各自满分');
+            check(inputs.map(input => input.label).join(',') === '第（1）问,第（2）问', '按页面顺序识别小题');
+            check(!adapter.fillScores([1]) && !adapter.fillScores([6.5, 7]) && !adapter.fillScores([0, null]), '缺项和越界分数拒绝写入');
+            if (v6) {
+                check(adapter.useDetectedScoreStep && inputs.every(input => input.roundStep === 0.5), '读取原站半分档位');
+                check(!adapter.fillScores([1.25, 7]), '拒绝录入原站评分档位之外的分数');
+                const hiddenPaper = document.querySelector('#hdMarkPic');
+                const student = hiddenPaper.value;
+                hiddenPaper.value = 'fixture-stale';
+                check(!adapter.getPaperIdentity() && !adapter.fillScores([0, 7]), '原站换卷期间暂停填分');
+                hiddenPaper.value = student;
+            }
+            check(adapter.fillScores([0, 7]), '按小题录入零分和满分');
+            check(inputs.map(input => input.element.value).join(',') === '0,7', '页面分值正确');
+            check(document.querySelector('#rdKeyboard').checked, '填分时切换键盘打分');
+            check(!document.querySelector('#autoSubmit').checked, '填分后等待明确提交');
+
+            const modal = document.querySelector('#zeroCheckModal');
+            const button = document.querySelector('#submitMark');
+            let sent = 0, confirmed = 0, response = '2拒绝', wrongPaper = false, completed = false;
+            class NativeSave extends EventTarget {
+                open() {}
+                abort() {}
+                send() {
+                    sent++;
+                    this.status = 200;
+                    this.responseText = JSON.stringify({ result: response });
+                    this.success?.(JSON.parse(this.responseText));
+                    this.dispatchEvent(new Event('loadend'));
+                    if (!response.startsWith('0')) return;
+                    if (completed) {
+                        document.querySelector('#imageFullScreen').removeAttribute('src');
+                        document.querySelector('#myModal').hidden = false;
+                        return;
+                    }
+                    document.querySelector('#span_mt_pwd').textContent = '练习卷 B';
+                    document.querySelector('[name="input-rpe-title"]').value = '练习卷 B';
+                    document.querySelector('#hdMarkPic').value = 'fixture-b';
+                    const image = document.querySelector('#imageFullScreen');
+                    image.dataset.stu = 'fixture-b';
+                    image.src = '/__fixture/answer.svg?paper=b';
+                }
+            }
+            window.XMLHttpRequest = NativeSave;
+            const save = () => {
+                const scores = inputs.map(({ element }) => Number(element.value));
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/markview/mark/');
+                const answerImage = document.querySelector('#imageFullScreen');
+                answerImage.hidden = true;
+                xhr.send(JSON.stringify({
+                    mtid: '练习卷 A', inum: 2,
+                    mark: { key: 'practice', stu: wrongPaper ? 'not-the-current-paper' : 'fixture-a',
+                        score: scores[0] + scores[1],
+                        items: inputs.map(({ element }, index) => ({ key: element.id.slice(3), score: scores[index] })) }
+                }));
+                answerImage.hidden = false;
+            };
+            button.onclick = () => {
+                if (inputs.every(({ element }) => Number(element.value) === 0)) modal.hidden = false;
+                else save();
+            };
+            document.querySelector('#btn_0_ok').onclick = () => { confirmed++; modal.hidden = true; save(); };
+            const paperId = adapter.getPaperIdentity(), taskId = adapter.getGradingTaskIdentifier();
+            check(!await adapter.submitGrade() && sent === 1, '保存被拒绝后暂停');
+            check(!await adapter.waitForNextPaper(image), '拒绝回执不开始换卷');
+            wrongPaper = true;
+            check(adapter.fillScores([0, 7]) && !await adapter.submitGrade() && sent === 1, '身份不符的保存请求被拒绝');
+            wrongPaper = false;
+            if (jtyjy) {
+                const previous = button.onclick, reopen = adapter._reopenTask;
+                let reopens = 0, nativeErrors = 0;
+                const ajax = options => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open(options.type, options.url);
+                    xhr.success = options.success;
+                    xhr.send(options.data);
+                };
+                window.jQuery = { ajax };
+                button.onclick = () => window.jQuery.ajax({
+                    type: 'POST', url: '/api/markview/mark/',
+                    data: JSON.stringify({
+                        mtid: '练习卷 A', inum: 2,
+                        mark: { key: 'practice', stu: 'fixture-a', score: 7,
+                            items: inputs.map(({element}) => ({key: element.id.slice(3), score: Number(element.value)})) }
+                    }),
+                    success() { nativeErrors++; }
+                });
+                adapter._reopenTask = digest => {
+                    if (!digest) return false;
+                    reopens++;
+                    adapter._reopened = true;
+                    return true;
+                };
+                const rejected = async (result, enabled = true) => {
+                    response = result;
+                    const before = sent;
+                    return adapter.fillScores([0,7]) && !await adapter.submitGrade({canReopenTask: () => enabled})
+                        && sent === before + 1 && window.jQuery.ajax === ajax && !adapter._submitted;
+                };
+                const expired = '9验证失效啦，请重新登录';
+                check(await rejected('9当前任务已结束') && await rejected(expired, false)
+                    && nativeErrors === 2 && !reopens, '其他拒绝及手动核对交由原站处理');
+                check(await rejected(expired) && reopens === 1 && nativeErrors === 2,
+                    '明确验证失效后仅重新进入一次，原分数不计入已阅');
+                check(await rejected(expired) && nativeErrors === 3 && reopens === 1,
+                    '再次失效时暂停，保留原站登录提示');
+                adapter._reopenTask = reopen;
+                delete window.jQuery;
+                button.onclick = previous;
+                sent = 1;
+            }
+            response = '0';
+            check(adapter.fillScores([0, 0]) && await adapter.submitGrade(), '核对全零分确认和成功回执');
+            if (jtyjy) check(adapter._reopened === false, '首份确认保存后下一份验证失效仍可恢复');
+            check(await adapter.waitForNextPaper(image, { paperId, taskId }) && sent === 2 && confirmed === 1, '保存成功后识别同题新答卷');
+            if (bfzks || v6) {
+                const imageB = document.querySelector('#imageFullScreen');
+                const dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jMC8AAAAASUVORK5CYII=';
+                imageB.src = dataUrl;
+                await imageB.decode();
+                const input = inputs[0].element;
+                input.id = 'txtfixture';
+                inputs[1].element.closest('.panel-item-input').remove();
+                const maxScore = jtyjy ? 17 : v6 ? 10 : 15;
+                const score = jtyjy ? 12 : v6 ? 8.5 : 13.5;
+                document.querySelector('font span').textContent = String(maxScore);
+                if (v6) {
+                    const title = jtyjy ? '18（一评）' : '17（一评）';
+                    document.querySelector('#lblTSub + .btn-group button').textContent = title;
+                    const palette = document.querySelector('#ulfixtureA');
+                    palette.id = 'ulfixture';
+                    palette.innerHTML = scoreChoices(maxScore, jtyjy ? 1 : 0.5);
+                    const question = adapter.getQuestionContext();
+                    check(question?.question === title && question.units[0]?.label === question.question
+                        && question.units[0]?.maxScore === maxScore, '单题评分项与页面题号、满分一致');
+                    if (jtyjy) {
+                        check(adapter.getScoreInputs()[0].roundStep === 1, '识别金太阳整数档位');
+                    }
+                }
+                check((await adapter.gatherAnswerImages())[0] === dataUrl
+                    && await adapter.fetchImageAsBase64(dataUrl) === dataUrl.split(',')[1], '读取内嵌答卷图');
+                const lastId = adapter.getPaperIdentity();
+                if (jtyjy) {
+                    check(!adapter.fillScores([12.5]) && !adapter.fillScores([18]) && sent === 2, '整数题拒绝半分及超出满分的分数');
+                }
+                check(adapter.fillScores([score]) && input.value === String(score) && sent === 2, '按单题分值填分，等候提交');
+                completed = true;
+                button.onclick = () => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', '/api/markview/mark/');
+                    xhr.send(JSON.stringify({
+                        mtid: '练习卷 B', inum: 0,
+                        mark: { key: 'practice-two', stu: 'fixture-b', score: Number(input.value), items: [{ key: '0', score: -1 }] },
+                    }));
+                };
+                check(await adapter.submitGrade() && sent === 3 && adapter.isGradingTaskComplete(),
+                    '核对单题保存回执后识别任务完成');
+                check(!await adapter.waitForNextPaper(dataUrl, { paperId: lastId, taskId }), '任务结束后不翻到其他卷');
+            }
+            document.querySelector('#reviewPanel').hidden = false;
+            check(adapter.isRegradeMode(), '识别回评面板');
+            document.querySelector('#rdSteps').click();
+            check(!await adapter.detectMarkingPage(), '分步模式交平台处理');
+        } catch (error) {
+            checks.push({ pass: false, label: error.message });
+        }
+        const result = { runId: new URLSearchParams(location.search).get('run'),
+            width: innerWidth, passed: checks.every(check => check.pass), checks };
+        document.querySelector('#result').textContent = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+    })();
+</script>
+</html>
