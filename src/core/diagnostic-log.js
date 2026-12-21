@@ -370,7 +370,7 @@ const DiagnosticLog = (() => {
     window.addEventListener?.('pagehide', flush);
     document.addEventListener?.('freeze', flush);
     document.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
-    const ownScript = /(?:AI-Marker-Suite|ai_marker|zhixue_ai_marking)\.user\.js/i;
+    const ownScript = /(?:AI-Marking-Assistant|ai_marker|zhixue_ai_marking)\.user\.js/i;
     window.addEventListener?.('error', event => {
         if (!ownScript.test(event.filename || '')) return;
         try { capture('error', 'userscript', '脚本执行错误', [event.error]); } catch (_) {}

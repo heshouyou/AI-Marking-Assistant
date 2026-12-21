@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>5plus1API 端点切换</title>
+<title>SuperSpeed 端点切换</title>
 <script>
 const storage = new Map(), checks = [], requests = [];
 let outcomes = [], failStorage = false, cloudPolicy;
@@ -24,7 +24,7 @@ window.showToast = () => {};
 window.GM_xmlhttpRequest = request => {
     if (request.method === 'GET') {
         if (new URL(request.url).pathname === '/v1/models') {
-            queueMicrotask(() => request.onload({ status: 200, finalUrl: request.url, responseText: '{"data":[{"id":"aimarker-fast"},{"id":"aimarker-pro"}]}' }));
+            queueMicrotask(() => request.onload({ status: 200, finalUrl: request.url, responseText: '{"data":[{"id":"superspeed-fast"},{"id":"superspeed-pro"}]}' }));
             return { abort() {} };
         }
         if (request.url.endsWith('/v1/account/wallet')) {
@@ -63,6 +63,11 @@ window.GM_xmlhttpRequest = request => {
 };
 </script>
 <script src="../../src/core/config.js"></script>
+<script>
+    // 测试用双线路：主线路与备用线路分别指向本机两个回环地址
+    SCRIPT_CONFIG.SHANGHAI_ENDPOINT = 'http://127.0.0.1:3000/v1/chat/completions';
+    SCRIPT_CONFIG.TRUSTED_API_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3100'];
+</script>
 <script src="../../src/core/state.js"></script>
 <script src="../../src/core/runtime.js"></script>
 <script src="../../src/core/score.js"></script>
@@ -79,8 +84,8 @@ window.GM_xmlhttpRequest = request => {
 (async () => {
     const runId = new URLSearchParams(location.search).get('run');
     const { DEFAULT_ENDPOINT: main, SHANGHAI_ENDPOINT: shanghai } = SCRIPT_CONFIG;
-    const accountPortal = 'https://platform.ai.five-plus-one.com';
-    const official = () => ProviderManager.getProvider('5plus1官方');
+    const accountPortal = SCRIPT_CONFIG.PLATFORM_ORIGIN;
+    const official = () => ProviderManager.getProvider('SuperSpeed');
     const get = id => document.getElementById(id);
     const check = (value, label) => {
         checks.push({ pass: Boolean(value), label });
@@ -136,12 +141,12 @@ window.GM_xmlhttpRequest = request => {
         reset('timeout', 'network', 'network', 'ok');
         await start();
         check(tried(main, main, main, shanghai) && get('ob-preset-name') && official().endpointLine === 'default' && official().apiKey === 'fixture-key'
-            && document.querySelector('.ai-modal-body [role="status"]').textContent.includes('上海备用端点'), '备用验证成功后保存密钥并保留云控默认选择');
+            && document.querySelector('.ai-modal-body [role="status"]').textContent.includes('备用端点'), '备用验证成功后保存密钥并保留云控默认选择');
         check(requests.every(r => r.data.messages.length === 1 && r.data.messages[0].content === '回复：收到'), '使用独立的验证消息');
         hideOnboardingDialog();
         ProviderManager.init();
-        check(ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === main, '重载后仍跟随云控默认端点');
-        check(ProviderManager.saveOfficialConnection('backup'), '可以固定选择上海备用端点');
+        check(ProviderManager.getCallConfig('SuperSpeed', 'superspeed-fast').endpoint === main, '重载后仍跟随云控默认端点');
+        check(ProviderManager.saveOfficialConnection('backup'), '可以固定选择备用端点');
         reset('ok');
         check((await verifyOfficialApiKey('fixture-key', { endpoint: official().endpoint })).endpoint === shanghai && tried(shanghai), '已选备用端点重新验证时直接使用');
         SCRIPT_CONFIG.CHANNEL = 'dev';
@@ -201,12 +206,12 @@ window.GM_xmlhttpRequest = request => {
         createSettingsPanel({ deferOpen: true });
         get('ai-grading-settings').style.display = 'block';
         renderProviderDropdown();
-        get('ai-provider').value = '5plus1官方';
+        get('ai-provider').value = 'SuperSpeed';
         handleProviderChange();
         const select = get('official-endpoint'), custom = get('custom-endpoint-field');
         check(!get('manual-api-field').open && !get('official-account-field').hidden
             && get('btn-del-provider').hidden && !select.closest('details').open
-            && document.querySelector('[data-marker-login]').textContent.includes('登录五加一账号'),
+            && document.querySelector('[data-marker-login]').textContent.includes('登录SuperSpeed账号'),
             '官方设置显示账号登录，手动密钥和选线按需展开');
         const fixtureAccountKey = 'sk-' + 'd'.repeat(32);
         storage.set(MARKER_ACCOUNT_KEY, { accountId: 17, apiKey: fixtureAccountKey });
@@ -216,7 +221,7 @@ window.GM_xmlhttpRequest = request => {
             '已连接账号后设置隐藏手填密钥并提供余额入口');
         reset(busy, 'ok');
         await get('official-route-test').onclick();
-        check(tried(shanghai, shanghai) && get('official-route-test-status').textContent.includes('上海')
+        check(tried(shanghai, shanghai) && get('official-route-test-status').textContent.includes('备用')
             && get('official-route-use-tested').hidden && official().endpointLine === 'backup',
             '设置页遇到服务繁忙时重试当前线路，恢复后继续使用');
         reset('timeout', 'timeout', 'timeout', 'timeout', 'timeout', 'network');
@@ -234,8 +239,8 @@ window.GM_xmlhttpRequest = request => {
             && get('official-route-test-status').textContent.includes('已取消'), '取消线路检测后中止请求并恢复测试按钮');
         const tokenEntry = new URL(markerAccountPortalUrl('/keys'));
         check(tokenEntry.origin === accountPortal && tokenEntry.pathname === '/sign-in'
-            && tokenEntry.searchParams.get('provider') === '5plus1-account'
-            && tokenEntry.searchParams.get('redirect') === '/keys', '密钥管理通过控制台发起五加一登录');
+            && tokenEntry.searchParams.get('provider') === 'superspeed-account'
+            && tokenEntry.searchParams.get('redirect') === '/keys', '密钥管理通过控制台发起SuperSpeed登录');
         reset({ status: 401, responseText: '{"error":{"message":"invalid"}}' });
         await get('official-route-test').onclick();
         check(tried(shanghai) && get('official-route-test-status').textContent.includes('密钥'),
@@ -261,7 +266,7 @@ window.GM_xmlhttpRequest = request => {
         check(get('ob-next').disabled && !get('ob-apikey'), '已授权的引导直接进入线路检测，不出现密钥框');
         await until(() => get('ob-next')?.textContent === '配置批改方案');
         check(tried(shanghai, shanghai, shanghai, shanghai, shanghai) && usedTimeouts(15000, 30000, 60000, 120000, 240000)
-            && get('ob-status').textContent.includes('上海') && !officialApiFallback,
+            && get('ob-status').textContent.includes('备用') && !officialApiFallback,
             '初次连接遇到超时会重试当前线路，成功后可以继续');
         hideOnboardingDialog();
         reset('network', 'network', 'ok');
@@ -394,19 +399,19 @@ window.GM_xmlhttpRequest = request => {
         check(!get('ai-onboarding') && authorizationTabs[4].closed && requests.length === 1
             && markerManagedAccount().uploadToken === 'fixture-reauthorized', '离开引导中止授权且保留账号');
 
-        const accountCall = ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast');
+        const accountCall = ProviderManager.getCallConfig('SuperSpeed', 'superspeed-fast');
         check(accountCall.officialAccountId === 17 && !accountCall.apiKey &&
             !document.documentElement.innerHTML.includes(fixtureAccountKey) && get('api-key').value === 'fixture-key',
             '账号密钥仅在实际请求时读取，手填密钥独立保留');
         const beforeBlockedCall = requests.length;
         await callAIOnce('模拟请求', [], { ...accountCall, endpoint: 'https://other.example/v1/chat/completions' })
             .then(() => { throw Error('账号密钥必须限定在官方端点'); }, () => {});
-        check(requests.length === beforeBlockedCall, '第三方端点无法使用五加一账号密钥');
-        check(await disconnectMarkerAccount() && ProviderManager.getCallConfig('5plus1官方','aimarker-fast').apiKey === 'fixture-key',
+        check(requests.length === beforeBlockedCall, '第三方端点无法使用SuperSpeed账号密钥');
+        check(await disconnectMarkerAccount() && ProviderManager.getCallConfig('SuperSpeed','superspeed-fast').apiKey === 'fixture-key',
             '断开账号后恢复手填密钥');
         get('ai-grading-settings').dispatchEvent(new Event('marker-account-refresh'));
         check(select.value === 'backup' && custom.hidden && !get('official-endpoint-field').hidden
-            && get('official-route-selection').textContent.includes('上海'), '线路设置入口显示当前选择');
+            && get('official-route-selection').textContent.includes('备用'), '线路设置入口显示当前选择');
         const change = endpoint => { select.value = endpoint; select.dispatchEvent(new Event('change')); };
         change('primary');
         check(official().endpoint === main && official().apiKey === 'fixture-key', '切换端点保留 API 密钥');
@@ -415,7 +420,7 @@ window.GM_xmlhttpRequest = request => {
         check(select.value === 'primary' && official().endpoint === main, '保存失败恢复已保存的选择');
         failStorage = false;
         change('backup');
-        check(JSON.parse(storage.get('ai-grading-providers-v2')).providers['5plus1官方'].endpoint === shanghai, '手动切换持久保存');
+        check(JSON.parse(storage.get('ai-grading-providers-v2')).providers['SuperSpeed'].endpoint === shanghai, '手动切换持久保存');
         get('ai-provider').value = 'OpenAI兼容';
         handleProviderChange();
         check(get('official-endpoint-field').hidden && !custom.hidden && get('api-endpoint').value.includes('api.openai.com'), '自定义服务保持网关配置');
@@ -426,16 +431,22 @@ window.GM_xmlhttpRequest = request => {
         check(routingRequests.length === 1 && modelRequests.length === 3 &&
             [...routingRequests, ...modelRequests].every(request => request.anonymous && !request.headers),
             '线路和模型目录的读取及两次重试均独立于密钥与答卷');
-        const cloudMain = 'https://regional-fixture.ai.five-plus-one.com/v1/chat/completions';
-        cloudPolicy = { revision: 2, official: { endpoint: cloudMain, backupEndpoint: shanghai } };
+        const cloudMain = 'http://localhost:3100/v1/chat/completions';
+        cloudPolicy = { revision: 2, official: { defaultEndpointId: 'primary', fallbackEndpointId: 'backup', endpoints: [
+            { id: 'primary', name: '云控主线路', endpoint: cloudMain },
+            { id: 'backup', name: '备用端点', endpoint: shanghai },
+        ] } };
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
         check(getOfficialApiEndpoint('primary') === cloudMain && official().endpointLine === 'backup', '新版云控覆盖默认地址并保留用户端点选择');
-        cloudPolicy = { revision: 3, official: { endpoint: 'https://api.ai.five-plus-one.com.other.example/v1/chat/completions', backupEndpoint: shanghai } };
+        cloudPolicy = { revision: 3, official: { defaultEndpointId: 'primary', endpoints: [
+            { id: 'primary', name: '不受信任线路', endpoint: 'https://untrusted.example/v1/chat/completions' },
+            { id: 'backup', name: '备用端点', endpoint: shanghai },
+        ] } };
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
         check(getOfficialApiEndpoint('primary') === cloudMain && officialApiRoutes.revision === 2, '拒绝不受信任的云控地址');
-        const grading = { endpoint: main, officialApiLine: 'primary', apiKey: 'fixture-key', model: 'aimarker-fast', gradingRequest: true,
+        const grading = { endpoint: main, officialApiLine: 'primary', apiKey: 'fixture-key', model: 'superspeed-fast', gradingRequest: true,
             [STUDENT_GRADING_EVIDENCE]: { status: 'readable', answer: '模拟答案' } };
         reset('network', 'ok');
         check(await callAI('评分练习', [], grading) === '收到' && tried(cloudMain, shanghai), '批改遇到连接错误时切换备用端点');
@@ -474,64 +485,56 @@ window.GM_xmlhttpRequest = request => {
         await callAI('评分练习', [], { ...grading, officialApiLine: undefined, endpoint: customUrl, retryPolicy: { maxRetries: 0 } })
             .then(() => { throw Error('未识别自定义线路错误'); }, () => {});
         check(tried(customUrl), '第三方服务仍走自己的端点');
-        const hongKong = 'https://api-hk.ai.five-plus-one.com/v1/chat/completions';
-        const shaoxing = 'https://api-sx.ai.five-plus-one.com/v1/chat/completions';
+        const extraUrl = 'http://localhost:3100/v1/chat/completions';
         storage.delete('ai-marker-official-api-routes-v3');
         storage.set('ai-marker-official-api-routes', { revision: 4, official: { endpoint: main, backupEndpoint: shanghai } });
         officialApiRoutes = builtInOfficialRoutes;
-        cloudPolicy = { revision: 4, official: { defaultEndpointId: 'primary', fallbackEndpointId: 'backup', endpoints: [
+        const endpoints = [
+            { id: 'primary', name: '自动分流', endpoint: main },
+            { id: 'backup', name: '备用端点', endpoint: shanghai },
+        ];
+        const cloudList = { defaultEndpointId: 'primary', fallbackEndpointId: 'backup', endpoints };
+        cloudPolicy = { revision: 4, official: { ...cloudList, endpoints: [
             { id: 'primary', name: '主端点（自动分流）', endpoint: main },
-            { id: 'hongKong', name: '香港端点', endpoint: hongKong },
-            { id: 'shaoxing', name: '绍兴端点', endpoint: shaoxing },
-            { id: 'backup', name: '上海备用端点', endpoint: shanghai },
+            { id: 'backup', name: '备用端点', endpoint: shanghai },
         ] } };
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
-        get('ai-provider').value = '5plus1官方';
+        get('ai-provider').value = 'SuperSpeed';
         handleProviderChange();
-        check(Array.from(select.options, option => option.textContent).join('|') === '自动选择（主端点）|主端点（自动分流）|香港端点|绍兴端点|上海备用端点',
-            '旧脚本已缓存同修订号时仍能读取四条云控线路');
-        change('hongKong');
-        check(official().endpoint === hongKong && official().apiKey === 'fixture-key', '香港端点使用原有密钥');
+        check(Array.from(select.options, option => option.textContent).join('|') === '自动选择（主端点）|主端点（自动分流）|备用端点',
+            '旧脚本已缓存同修订号时仍能读取云控线路');
+        change('backup');
+        check(official().endpoint === shanghai && official().apiKey === 'fixture-key', '备用端点使用原有密钥');
         reset('ok');
-        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'hongKong' }) === '收到' && tried(hongKong), '香港端点实际用于批改');
-        change('shaoxing');
+        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'backup' }) === '收到' && tried(shanghai), '备用端点实际用于批改');
         ProviderManager.init();
-        check(ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === shaoxing
-            && official().endpointLine === 'shaoxing', '绍兴端点重载后继续使用');
+        check(ProviderManager.getCallConfig('SuperSpeed', 'superspeed-fast').endpoint === shanghai
+            && official().endpointLine === 'backup', '备用端点重载后继续使用');
         reset('network', 'ok');
-        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'shaoxing' }) === '收到'
-            && tried(shaoxing, shanghai), '绍兴不可达时使用上海备用端点');
+        check(await callAI('评分练习', [], { ...grading, officialApiLine: 'backup' }) === '收到'
+            && tried(shanghai, main), '备用端点不可达时回到主端点');
         check(!applyOfficialApiRoutes({
-            revision: 5, official: { endpoint: main, backupEndpoint: shanghai, shaoxingEndpoint: main },
-        }) && getOfficialApiEndpoint('shaoxing') === shaoxing, '拒绝重复地址和不正确的绍兴旧版配置');
-        const newUrl = 'https://api-ai-sx.ai.five-plus-one.com/v1/chat/completions';
-        const endpoints = [
-            { id: 'primary', name: '自动分流', endpoint: main },
-            { id: 'hongKong', name: '香港直连', endpoint: hongKong },
-            { id: 'shaoxing', name: '绍兴直连', endpoint: newUrl },
-            { id: 'backup', name: '上海备用端点', endpoint: shanghai },
-        ];
-        const cloudList = { defaultEndpointId: 'hongKong', fallbackEndpointId: 'backup', endpoints };
+            revision: 5, official: { endpoint: 'http://untrusted.example/v1/chat/completions', backupEndpoint: shanghai },
+        }) && getOfficialApiEndpoint('primary') === main, '拒绝不受信任的旧版主端点配置');
         cloudPolicy = { revision: 6, official: cloudList };
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
         refreshOfficialEndpointOptions();
-        check(select.value === 'shaoxing' && select.selectedOptions[0].textContent === '绍兴直连'
-            && ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === newUrl,
+        check(select.value === 'backup' && select.selectedOptions[0].textContent === '备用端点'
+            && ProviderManager.getCallConfig('SuperSpeed', 'superspeed-fast').endpoint === shanghai,
             '保留手选端点 ID，显示云控名称并使用更新后的地址');
-        check(getOfficialApiEndpoint('default') === hongKong && getOfficialApiEndpoint('primary') === main, '默认 ID 和固定主端点各自独立');
+        check(getOfficialApiEndpoint('default') === main && getOfficialApiEndpoint('primary') === main, '默认 ID 和固定主端点各自独立');
         change('default');
         ProviderManager.init();
         check(official().endpointLine === 'default' && official().apiKey === 'fixture-key', '跟随默认选择可保存，保留密钥');
-        const extraUrl = 'https://api-third.ai.five-plus-one.com/v1/chat/completions';
         const extra = { id: 'third-route', name: '<新线路>', endpoint: extraUrl };
         cloudPolicy = { revision: 7, official: { ...cloudList, defaultEndpointId: extra.id, endpoints: [...endpoints, extra] } };
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
         refreshOfficialEndpointOptions();
         check(select.value === 'default' && select.selectedOptions[0].textContent === '自动选择（<新线路>）'
-            && select.options.length === 6, '新增线路可直接显示，跟随默认的用户收到新地址');
+            && select.options.length === 4, '新增线路可直接显示，跟随默认的用户收到新地址');
         reset('ok');
         check(await callAI('评分练习', [], { ...grading, officialApiLine: 'default' }) === '收到' && tried(extraUrl), '批改使用云控默认地址');
         change(extra.id);
@@ -546,13 +549,13 @@ window.GM_xmlhttpRequest = request => {
         cloudPolicy = undefined;
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
-        check(getOfficialApiEndpoint('shaoxing') === newUrl && getOfficialApiEndpoint(extra.id) === extraUrl,
+        check(getOfficialApiEndpoint('primary') === main && getOfficialApiEndpoint(extra.id) === extraUrl,
             '云控短暂不可用时沿用最近的有效配置');
         cloudPolicy = { revision: 8, official: cloudList };
         officialApiRoutingChecked = 0;
         await refreshOfficialApiRoutes();
         refreshOfficialEndpointOptions();
-        check(select.value === 'default' && ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').endpoint === hongKong,
+        check(select.value === 'default' && ProviderManager.getCallConfig('SuperSpeed', 'superspeed-fast').endpoint === main,
             '下线的手选端点改用当前默认端点');
 
         storage.set(MARKER_ACCOUNT_KEY, { accountId: 17, apiKey: fixtureAccountKey });
@@ -562,7 +565,7 @@ window.GM_xmlhttpRequest = request => {
         await get('btn-reset-config').onclick();
         check(!markerManagedAccount() && !storage.has(MARKER_ACTIVE_CONNECTION)
             && !storage.get(QUESTION_ONBOARDING_DISABLED) && storage.get('ai-grading-show-onboarding')
-            && !ProviderManager.getCallConfig('5plus1官方', 'aimarker-fast').apiKey,
+            && !ProviderManager.getCallConfig('SuperSpeed', 'superspeed-fast').apiKey,
             '恢复默认设置清除本机账号连接、待授权状态和手填密钥，并恢复引导');
     } catch (error) { checks.push({ pass: false, label: String(error.message) }); }
     get('result').textContent = btoa(unescape(encodeURIComponent(JSON.stringify({ runId, width: innerWidth, passed: checks.every(item => item.pass), checks }))));

@@ -492,8 +492,8 @@ function gradingModelIdentity(config) {
     const model = clean(config?.model, /^[\p{L}\p{N}_.$:-]+(?:\/[\p{L}\p{N}_.$:-]+)*$/u);
     if (!model) return null;
     let provider = clean(config?.provider, /^[^\u0000-\u001f\u007f/?#@=&<>]{1,120}$/u);
-    if (config.officialApiLine || config.officialAccountId || /^(?:5plus1官方|5plus1API|5plus1|fiveplusone|official)$/i.test(provider)) {
-        provider = '5plus1API';
+    if (config.officialApiLine || config.officialAccountId || /^(?:SuperSpeed|SuperSpeed|SuperSpeed|superspeed|official)$/i.test(provider)) {
+        provider = 'SuperSpeed';
     } else if (!provider && config.endpoint) {
         try { provider = clean(new URL(config.endpoint).hostname, /^[\p{L}\p{N}.[\]:_-]+$/u); } catch (_) {}
     }

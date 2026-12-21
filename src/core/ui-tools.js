@@ -291,9 +291,9 @@ function createToolsPageUI() {
         </div>
 
         <div class="ai-tools-links">
-            <a href="https://aimarking.five-plus-one.com/" target="_blank" class="ai-tools-link">帮助文档</a>
-            <a href="https://github.com/five-plus-one/AI-Marker-Suite" target="_blank" class="ai-tools-link">GitHub</a>
-            <a href="https://r-l.ink/contact" target="_blank" class="ai-tools-link">联系作者</a>
+            <a href="${SCRIPT_CONFIG.DOCS_URL}" target="_blank" class="ai-tools-link">帮助文档</a>
+            <a href="${SCRIPT_CONFIG.REPO_URL}" target="_blank" class="ai-tools-link">GitHub</a>
+            <a href="${SCRIPT_CONFIG.REPO_URL}/issues" target="_blank" class="ai-tools-link">问题反馈</a>
         </div>
     `;
 
@@ -377,24 +377,24 @@ function showAboutPanel() {
                 <div style="margin-bottom:20px;">
                     <div style="font-size:12px;font-weight:600;color:#86868b;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">帮助与支持</div>
                     <div style="display:flex;flex-direction:column;gap:8px;">
-                        <a href="https://aimarking.five-plus-one.com/" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);border-radius:8px;color:#1a1a1a;text-decoration:none;font-size:13px;transition:all 0.2s;">
+                        <a href="${SCRIPT_CONFIG.DOCS_URL}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);border-radius:8px;color:#1a1a1a;text-decoration:none;font-size:13px;transition:all 0.2s;">
                             <span style="font-size:16px;width:20px;text-align:center;">📖</span>
                             <div style="flex:1;">
                                 <div>帮助文档</div>
                                 <div style="font-size:11px;color:#86868b;margin-top:2px;">查看使用教程和常见问题</div>
                             </div>
                         </a>
-                        <a href="https://github.com/five-plus-one/AI-Marker-Suite" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);border-radius:8px;color:#1a1a1a;text-decoration:none;font-size:13px;transition:all 0.2s;">
+                        <a href="${SCRIPT_CONFIG.REPO_URL}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);border-radius:8px;color:#1a1a1a;text-decoration:none;font-size:13px;transition:all 0.2s;">
                             <span style="font-size:16px;width:20px;text-align:center;">💻</span>
                             <div style="flex:1;">
                                 <div>GitHub 仓库</div>
                                 <div style="font-size:11px;color:#86868b;margin-top:2px;">查看源代码、提交反馈</div>
                             </div>
                         </a>
-                        <a href="https://r-l.ink/contact" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);border-radius:8px;color:#1a1a1a;text-decoration:none;font-size:13px;transition:all 0.2s;">
+                        <a href="${SCRIPT_CONFIG.REPO_URL}/issues" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);border-radius:8px;color:#1a1a1a;text-decoration:none;font-size:13px;transition:all 0.2s;">
                             <span style="font-size:16px;width:20px;text-align:center;">📧</span>
                             <div style="flex:1;">
-                                <div>联系作者</div>
+                                <div>问题反馈</div>
                                 <div style="font-size:11px;color:#86868b;margin-top:2px;">反馈问题、请求适配更多平台</div>
                             </div>
                         </a>
@@ -443,23 +443,8 @@ function showAboutPanel() {
                     </div>
                 </div>
 
-                <div style="background:linear-gradient(135deg,#fff9e6 0%,#fff3cc 100%);border:1px solid rgba(255,193,7,0.3);border-radius:12px;padding:16px;margin-bottom:20px;">
-                    <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:8px;">☕ 支持作者</div>
-                    <div style="font-size:12px;color:#666;margin-bottom:12px;line-height:1.5;">如果这个工具对您有帮助，欢迎请作者喝杯咖啡！</div>
-                    <div style="display:flex;gap:16px;justify-content:center;">
-                        <div style="text-align:center;">
-                            <img src="https://r-l.ink/paywx1" alt="微信赞赏" style="width:120px;height:120px;border-radius:8px;border:1px solid rgba(0,0,0,0.1);" onerror="this.style.display='none'">
-                            <div style="font-size:11px;color:#666;margin-top:6px;">微信赞赏</div>
-                        </div>
-                        <div style="text-align:center;">
-                            <img src="https://r-l.ink/payzfb1" alt="支付宝赞赏" style="width:120px;height:120px;border-radius:8px;border:1px solid rgba(0,0,0,0.1);" onerror="this.style.display='none'">
-                            <div style="font-size:11px;color:#666;margin-top:6px;">支付宝赞赏</div>
-                        </div>
-                    </div>
-                </div>
-
                 <div style="text-align:center;font-size:11px;color:#aaa;margin-top:16px;">
-                    <div>AI 批改助手 © ${new Date().getFullYear()} Five Plus One</div>
+                    <div>AI 批改助手 © ${new Date().getFullYear()} SuperSpeed</div>
                     <div style="margin-top:4px;">Made with ❤️ for teachers</div>
                 </div>
             </div>

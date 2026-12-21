@@ -159,7 +159,7 @@ painter.fillText(answer, 20, 60);
 const bytes = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]), c => c.charCodeAt(0));
 window.GM_xmlhttpRequest = request => {
     queueMicrotask(() => {
-        if (request.url === 'https://api.aimarking.five-plus-one.com/v1/telemetry/heartbeat') {
+        if (request.url === 'http://localhost:3000/v1/telemetry/heartbeat') {
             heartbeats.push({ body: JSON.parse(request.data), auth: request.headers.Authorization });
             request.onload({ status: 204 });
             return;

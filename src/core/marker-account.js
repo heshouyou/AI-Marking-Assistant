@@ -1,14 +1,14 @@
-const MARKER_TOOLS_ORIGIN = 'https://tools.aimarking.five-plus-one.com';
-const MARKER_SERVICE_ORIGIN = 'https://api.aimarking.five-plus-one.com';
-const MARKER_ACCOUNT_KEY = 'aimarker-connected-account-v1';
-const MARKER_ACTIVE_CONNECTION = 'aimarker-active-connection-v1';
-const MARKER_CONNECTION_PREFIX = 'aimarker-portal-flow-';
+const MARKER_TOOLS_ORIGIN = SCRIPT_CONFIG.TOOLS_ORIGIN;
+const MARKER_SERVICE_ORIGIN = SCRIPT_CONFIG.PLATFORM_ORIGIN;
+const MARKER_ACCOUNT_KEY = 'superspeed-connected-account-v1';
+const MARKER_ACTIVE_CONNECTION = 'superspeed-active-connection-v1';
+const MARKER_CONNECTION_PREFIX = 'superspeed-portal-flow-';
 const MARKER_CONNECTION_LIFETIME = 10 * 60 * 1000;
 const MARKER_SCRIPT_FLOW = '/v1/account/script-flows';
 const markerFlowID = /^[a-f0-9]{32}$/;
 const markerServiceKey = /^sk-[A-Za-z0-9_-]{16,256}$/;
 const markerConnectionToken = /^mkc_[a-f0-9]{64}$/;
-const markerInstallKey = 'aimarker-telemetry-install-v1';
+const markerInstallKey = 'superspeed-telemetry-install-v1';
 const markerInstallPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 let markerConnection;
 
@@ -111,9 +111,9 @@ function installMarkerPresetTransfer() {
     });
 }
 
-const PRESET_SESSION = 'aimarker-presets-session-v1';
-const PRESET_CONNECT = 'aimarker-presets-pending-v1';
-const PRESET_SOURCE = 'aimarker-presets-source-v1:';
+const PRESET_SESSION = 'superspeed-presets-session-v1';
+const PRESET_CONNECT = 'superspeed-presets-pending-v1';
+const PRESET_SOURCE = 'superspeed-presets-source-v1:';
 const PRESET_ENDPOINT = '/v1/portal/presets';
 
 function markerShareKey(value) {
@@ -256,7 +256,7 @@ function markerServiceRequest(path, body, token, signal, method = 'POST', timeou
 }
 
 function markerWalletCredential(providerName) {
-    if (providerName !== '5plus1官方') return null;
+    if (providerName !== 'SuperSpeed') return null;
     const provider = ProviderManager.getProvider(providerName);
     if (!isOfficialModelProvider(provider)) return null;
     const managed = markerManagedAccount();
@@ -305,11 +305,11 @@ function markerConnectionMessage(code) {
         account_unavailable: '此账号暂时无法使用 AI 服务。',
         key_limit: '此账号的 API 密钥数量已达上限。请在密钥管理中释放一个名额后重试。',
         account_service_unavailable: '账号连接服务暂不可用，请稍后重试。',
-        login_failed: '五加一账号授权未完成，请重新连接。',
+        login_failed: 'SuperSpeed账号授权未完成，请重新连接。',
         tab_unavailable: '无法打开授权页，请检查脚本管理器后重试。',
         storage: '连接未能保存，请检查脚本管理器的存储权限后重试。',
-        account_changed: '请授权当前已连接的五加一账号。',
-        pending: '请在新标签页完成五加一账号授权。',
+        account_changed: '请授权当前已连接的SuperSpeed账号。',
+        pending: '请在新标签页完成SuperSpeed账号授权。',
     })[code] || '账号连接未完成，请检查网络后重试。';
 }
 
@@ -445,8 +445,8 @@ async function revokeMarkerAccountToken(token) {
 }
 
 function markerAccountPortalUrl(path = '/wallet') {
-    const url = new URL('https://platform.ai.five-plus-one.com/sign-in');
-    url.searchParams.set('provider', '5plus1-account');
+    const url = new URL(`${SCRIPT_CONFIG.PLATFORM_ORIGIN}/sign-in`);
+    url.searchParams.set('provider', 'superspeed-account');
     url.searchParams.set('redirect', path);
     return url.href;
 }
@@ -455,12 +455,12 @@ function markerAccountControls() {
     return `<div data-marker-account-controls>
         <div class="fp-embedded-setting-row">
             <div class="marker-setting-heading">
-                <strong>五加一账号</strong>
+                <strong>SuperSpeed账号</strong>
                 <span class="marker-account-linked" data-marker-linked hidden>已连接</span>
             </div>
             <div class="fp-embedded-action-choices">
                 <a class="preset-btn marker-balance-link" data-marker-billing hidden href="${markerAccountPortalUrl()}" target="_blank" rel="noopener noreferrer">余额与充值</a>
-                <button type="button" class="preset-btn marker-acct-action" data-marker-login>登录五加一账号</button>
+                <button type="button" class="preset-btn marker-acct-action" data-marker-login>登录SuperSpeed账号</button>
                 <button type="button" class="fp-embedded-text-link" style="display:none;" data-marker-disconnect>解除连接</button>
                 <button type="button" class="fp-embedded-text-link" style="display:none;" data-marker-cancel>取消授权</button>
             </div>
@@ -506,7 +506,7 @@ function bindMarkerAccountControls(container, onChange) {
         if (!event.isTrusted) return;
         login.disabled = true;
         cancel.style.display = '';
-        status.textContent = '正在打开五加一账号授权页…';
+        status.textContent = '正在打开SuperSpeed账号授权页…';
         try {
             await connectMarkerAccount({ onWaiting: () => { status.textContent = markerConnectionMessage('pending'); } });
             refresh();

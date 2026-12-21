@@ -25,8 +25,8 @@ test('source identity uses full SHAs and explicit PR targets',()=>{
   assert.throws(()=>C.sha('short'));
   assert.throws(()=>C.sha('a'.repeat(39)+';'));
   assert.equal(C.sha('a'.repeat(40)),'a'.repeat(40));
-  assert.equal(C.targetFor({name:'AI-Marker-Suite',eventName:'pull_request',event:{pull_request:{number:12,base:{ref:'dev'}}}}),'pr-12');
-  assert.throws(()=>C.targetFor({name:'AI-Marker-Suite',eventName:'pull_request',event:{pull_request:{number:'../stable',base:{ref:'dev'}}}}));
+  assert.equal(C.targetFor({name:'AI-Marking-Assistant',eventName:'pull_request',event:{pull_request:{number:12,base:{ref:'dev'}}}}),'pr-12');
+  assert.throws(()=>C.targetFor({name:'AI-Marking-Assistant',eventName:'pull_request',event:{pull_request:{number:'../stable',base:{ref:'dev'}}}}));
 });
 
 test('publication and explicit full checks run the complete browser matrix', () => {

@@ -3,9 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const primary = 'https://api.ai.five-plus-one.com/v1/chat/completions';
-const backup = 'https://api-sh.ai.five-plus-one.com/v1/chat/completions';
-const fixed = 'https://api-hk.ai.five-plus-one.com/v1/chat/completions';
+const primary = 'http://localhost:3000/v1/chat/completions';
+const backup = 'http://127.0.0.1:3000/v1/chat/completions';
 const custom = 'https://custom.example/v1/chat/completions';
 const id = '20260101000000123456789abcdef12Abcde123';
 const message = '数据库出错，请联系管理员';
@@ -22,7 +21,10 @@ function setup(...responses) {
     const urls = [], updates = [], delays = [];
     let now = 1000;
     const context = vm.createContext({
-        SCRIPT_CONFIG: { DEFAULT_ENDPOINT: primary, SHANGHAI_ENDPOINT: backup, DEFAULT_MODEL: 'aimarker-fast' },
+        SCRIPT_CONFIG: {
+            DEFAULT_ENDPOINT: primary, SHANGHAI_ENDPOINT: backup, DEFAULT_MODEL: 'superspeed-fast',
+            TRUSTED_API_ORIGINS: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+        },
         console: { log() {}, warn() {}, error() {} }, URL, TextEncoder,
         window: { aiGradingState: {} }, document: {}, showInsufficientBalanceDialog() {},
         Date: class extends Date { static now() { return now; } },
@@ -48,7 +50,7 @@ function setup(...responses) {
     return {
         urls, updates, delays, context, tick(ms) { now += ms; },
         call: (config = {}) => context.callAI('评分练习', ['image'], {
-            endpoint: primary, apiKey: 'fixture', officialApiLine: 'primary', model: 'aimarker-fast', ...config
+            endpoint: primary, apiKey: 'fixture', officialApiLine: 'primary', model: 'superspeed-fast', ...config
         }, update => updates.push(update))
     };
 }
@@ -218,17 +220,20 @@ test('计费限制、令牌失效或模型权限问题保留原因', async () =>
 
 test('手选线路只在首选和已授权备用之间切换，重新验证或配置更新后重新选线', async () => {
     const a = setup(network, outage(), ok, ok, outage(), ok);
-    const selected = { officialApiLine: 'hongKong', endpoint: fixed };
-    await a.call(selected);
-    assert.deepEqual(a.urls, [fixed, backup, fixed]);
+    // 手选备用线路时按线路目录取地址，配置里残留的首选地址不会拿去请求
+    await a.call({ officialApiLine: 'backup', endpoint: primary });
+    assert.deepEqual(a.urls, [backup, primary, backup]);
     a.context.rememberVerifiedOfficialRoute({ success: true, revision: 0, line: 'backup', preferred: 'backup', endpoint: backup });
     await a.call({ officialApiLine: 'backup' });
-    await assert.rejects(a.call({ retryPolicy: { maxRetries: 0 } }));
+    assert.deepEqual(a.urls, [backup, primary, backup, backup]);
+    a.tick(60000);
+    await assert.rejects(a.call({ retryPolicy: { maxRetries: 0 } }), { code: 'AI_ROUTE_UNAVAILABLE' });
+    assert.deepEqual(a.urls, [backup, primary, backup, backup, primary]);
     assert.ok(a.context.applyOfficialApiRoutes({ revision: 1, official: {
         defaultEndpointId: 'primary', endpoints: [{ id: 'primary', name: '新线路', endpoint: primary }]
     } }));
-    await a.call();
-    assert.deepEqual(a.urls, [fixed, backup, fixed, backup, primary, primary]);
+    assert.equal(await a.call(), '收到');
+    assert.deepEqual(a.urls, [backup, primary, backup, backup, primary, primary]);
 });
 
 test('手动测试连接遇到鉴权服务故障时直接验证可用的备用线路', async () => {

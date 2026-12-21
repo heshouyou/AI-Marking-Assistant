@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const C = require('./common.cjs');
-const branches = name => name === 'AI-Marker-Suite-Docs' ? ['docs-dev','main'] : ['dev','preview','stable'];
+const branches = name => name === 'AI-Marking-Assistant-Docs' ? ['docs-dev','main'] : ['dev','preview','stable'];
 function validatePR(ctx, pr, requested, commit) {
   C.invariant(Number.isSafeInteger(Number(requested)) && Number(requested) > 0, 'Expected a PR number');
   C.invariant(pr.number === Number(requested) && pr.state === 'open' && !pr.merged, 'PR is no longer open');

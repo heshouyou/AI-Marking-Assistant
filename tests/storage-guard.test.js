@@ -31,7 +31,7 @@ function load(file, exports, store, opts = {}) {
     return sandbox.__exports__;
 }
 
-const RAW_OK = JSON.stringify({ list: { A: { provider: '5plus1' } }, active: 'A', bindings: {} });
+const RAW_OK = JSON.stringify({ list: { A: { provider: 'SuperSpeed' } }, active: 'A', bindings: {} });
 
 // ---------- PresetManager ----------
 test('配置解析失败：只读降级 + 原数据不覆写 + rescue 留底', () => {

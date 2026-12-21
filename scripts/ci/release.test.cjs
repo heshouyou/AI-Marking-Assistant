@@ -8,7 +8,7 @@ const {execFileSync}=require('node:child_process');
 const {publish,advanceTag,downloadAsset,renderNotes}=require('./release.cjs');
 const {digest,fetchAndRead}=require('./common.cjs');
 const sha='a'.repeat(40);
-const ctx={repository:'fiveplusone-dev/AI-Marker-Suite',name:'AI-Marker-Suite',sha,
+const ctx={repository:'superspeed-dev/AI-Marking-Assistant',name:'AI-Marking-Assistant',sha,
   eventName:'workflow_dispatch',ref:'refs/heads/preview',server:'https://git.example.test'};
 const metadata={repository:ctx.name,commit:sha,target:'preview',version:'1.2.3.1-preview.123'};
 const files=Object.fromEntries(['ai_marker.user.js','manifest.json','delivery.json'].map(name=>[name,Buffer.from('new '+name)]));
@@ -293,7 +293,7 @@ test('attachment downloads use the dedicated reader, read binary bytes and rejec
     assert.equal(options.headers.Authorization,'token fixture-read-token');
     return new Response(body);
   };
-  const asset={uuid:'00000000-0000-4000-8000-000000000001',browser_download_url:ctx.server+'/fiveplusone-dev/AI-Marker-Suite/releases/download/preview-latest/ai_marker.user.js',size:body.length};
+  const asset={uuid:'00000000-0000-4000-8000-000000000001',browser_download_url:ctx.server+'/superspeed-dev/AI-Marking-Assistant/releases/download/preview-latest/ai_marker.user.js',size:body.length};
   assert.deepEqual(await downloadAsset(ctx,asset),body);
   await assert.rejects(downloadAsset(ctx,{...asset,size:5}),/size differs/);
   await assert.rejects(downloadAsset(ctx,{...asset,size:3}),/exceeds/);

@@ -23,7 +23,7 @@ if (trialMode) Object.assign(store, {
         answer: '岩浆活动、地壳抬升、雨水淋溶。', rubric: '列出三项过程各给1分，解释两条成因各给1分。',
         workflowId: 'fixture', gradingMode: 'trial', scoring: { maxScore: 5, roundStep: 1, roundMethod: 'round' },
         blankDetection: { enabled: false } } }, active: 'Fixture', bindings: {} }),
-    'ai-grading-providers-v2': JSON.stringify({ providers: { '5plus1官方': { apiKey: 'fixture' },
+    'ai-grading-providers-v2': JSON.stringify({ providers: { 'SuperSpeed': { apiKey: 'fixture' },
         Fixture: { endpoint: fixtureEndpoint, apiKey: 'fixture', models: { fixture: {} } } },
         activeProvider: 'Fixture', activeModel: 'fixture' }),
     'ai-grading-workflows': JSON.stringify({ workflows: { Fixture: { id: 'fixture',

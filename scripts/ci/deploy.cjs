@@ -5,7 +5,7 @@ async function main() {
   const deleting = process.argv.includes('--delete-pr');
   let metadata, body, provenance;
   if (deleting) {
-    C.invariant(ctx.name === 'AI-Marker-Suite' && ctx.eventName === 'pull_request_target' &&
+    C.invariant(ctx.name === 'AI-Marking-Assistant' && ctx.eventName === 'pull_request_target' &&
       ['closed','edited'].includes(ctx.event.action), 'Unexpected cleanup event');
     const pr = ctx.event.pull_request;
     C.invariant(pr.head.repo.full_name === ctx.repository, 'Only same-repository PRs may be retired');

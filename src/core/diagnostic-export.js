@@ -217,11 +217,11 @@ function setupDiagnosticUpload(dialog, button) {
             if (!account) {
                 if (markerConnection) throw Error('pending');
                 button.textContent = '等待授权…';
-                status.textContent = '请在新标签页登录五加一账号。授权完成后，再确认上传。';
+                status.textContent = '请在新标签页登录SuperSpeed账号。授权完成后，再确认上传。';
                 const connection = connectMarkerAccount({ expectedAccountId: markerManagedAccount()?.accountId });
                 authorization = markerConnection;
                 await connection;
-                status.textContent = '已连接五加一账号，请确认上传。';
+                status.textContent = '已连接SuperSpeed账号，请确认上传。';
                 return;
             }
             if (!pending || pending.accountId !== account.accountId) {

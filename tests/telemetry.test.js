@@ -31,11 +31,11 @@ function setup({ channel = 'preview', fail = false } = {}) {
         onPageHide(callback) { pageHide = callback; return () => { pageHide = undefined; }; }
     });
     function start(dual = false, context) {
-        return grading.start({ id: 'dongni' }, { provider: '5plus1官方', model: 'aimarker-fast', apiKey: secret,
+        return grading.start({ id: 'dongni' }, { provider: 'SuperSpeed', model: 'superspeed-fast', apiKey: secret,
             endpoint: 'https://official.example/v1/secret-path', question: 'private-question', answer: 'private-student-answer' },
         { id: 'student-name-in-workflow', dualEval: dual && { enabled: true,
             secondary: { provider: 'private-provider-label', model: 'vendor-model' },
-            arbitration: { provider: '5plus1官方', model: 'aimarker-pro' } } }, 'trial', 15, undefined, context);
+            arbitration: { provider: 'SuperSpeed', model: 'superspeed-pro' } } }, 'trial', 15, undefined, context);
     }
     const tick = () => intervals.values().next().value.callback();
     return { calls, values, timeouts, intervals, start, tick, setProof: value => { proof = value; }, leave: () => pageHide?.() };
@@ -59,10 +59,10 @@ test('心跳只发送白名单字段，双评保留三套模型且排除凭据�
         'arbitrationModelId', 'batchTotal', 'status', 'graded', 'submitted', 'failed', 'review', 'progress'
     ].sort());
     assert.equal(last.auth, 'existing-signed-connection');
-    assert.equal(last.payload.provider, '5plus1API');
+    assert.equal(last.payload.provider, 'SuperSpeed');
     assert.equal(last.payload.secondaryProvider, 'vendor.example');
     assert.equal(last.payload.secondaryModelId, 'vendor-model');
-    assert.equal(last.payload.arbitrationModelId, 'aimarker-pro');
+    assert.equal(last.payload.arbitrationModelId, 'superspeed-pro');
     assert.equal(last.payload.workflowId, 'custom');
     assert.equal(last.payload.graded, 5);
     assert.equal(last.payload.submitted, 2);

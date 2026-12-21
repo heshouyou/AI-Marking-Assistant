@@ -16,15 +16,15 @@ test('project subprocesses cannot inherit workflow credentials or command files'
   assert.equal(result,'undefined');
 });
 test('manual source checks bind the open PR, repository, allowed base and exact source', () => {
-  const ctx = {repository:'fiveplusone-dev/AI-Marker-Suite',name:'AI-Marker-Suite'};
+  const ctx = {repository:'superspeed-dev/AI-Marking-Assistant',name:'AI-Marking-Assistant'};
   const pr = {number:12,state:'open',merged:false,base:{ref:'dev',repo:{full_name:ctx.repository}},
-    head:{sha:'a'.repeat(40),repo:{full_name:'fiveplusone-dev/AI-Marker-Suite'}}};
+    head:{sha:'a'.repeat(40),repo:{full_name:'superspeed-dev/AI-Marking-Assistant'}}};
   assert.equal(B.validatePR(ctx,pr,'12','a'.repeat(40)),pr);
   for (const changed of [{state:'closed'},{merged:true},{number:13},
     {base:{ref:'codex/untrusted',repo:{full_name:ctx.repository}}},
     {head:{sha:'b'.repeat(40),repo:pr.head.repo}}]) assert.throws(()=>B.validatePR(ctx,{...pr,...changed},12,'a'.repeat(40)));
   assert.throws(()=>B.validatePR(ctx,pr,'12;echo','a'.repeat(40)));
-  assert.equal(C.targetFor({name:'AI-Marker-Suite-Docs',eventName:'pull_request',event:{pull_request:{base:{ref:'docs-dev'}}}}),'docs');
+  assert.equal(C.targetFor({name:'AI-Marking-Assistant-Docs',eventName:'pull_request',event:{pull_request:{base:{ref:'docs-dev'}}}}),'docs');
 });
 test('hydration preserves source commits, business files and existing CI helpers', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(),'ci-compat-test-'));

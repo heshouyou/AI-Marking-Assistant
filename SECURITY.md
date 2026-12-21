@@ -10,9 +10,9 @@
 
 ## 报告漏洞
 
-如果你发现了安全漏洞（例如 API 密钥泄露风险、XSS、数据存储安全问题等），请**不要**公开提交 Issue，而是通过以下方式私下联系作者：
+如果你发现了安全漏洞（例如 API 密钥泄露风险、XSS、数据存储安全问题等），请**不要**公开提交 Issue，而是通过 GitHub 的私密漏洞报告功能反馈：
 
-- 联系方式：[https://r-l.ink/contact](https://r-l.ink/contact)
+- 私密报告：[Security Advisories](https://github.com/heshouyou/AI-Marking-Assistant/security/advisories/new)
 
 请在报告中包含：
 

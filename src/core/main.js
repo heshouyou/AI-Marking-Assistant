@@ -815,9 +815,9 @@ window.resetBatchProgress = resetBatchProgress;
 function isToolsPageMode() {
     const hostname = window.location.hostname;
     const pathname = window.location.pathname;
-    return (hostname === 'aimarking.five-plus-one.com' ||
-            hostname === 'five-plus-one.github.io') &&
-           pathname.includes('/tools');
+    let toolsHost = '';
+    try { toolsHost = new URL(SCRIPT_CONFIG.TOOLS_ORIGIN).hostname; } catch (_) { /* 配置缺失时按路径兜底 */ }
+    return Boolean(toolsHost) && hostname === toolsHost && pathname.includes('/tools');
 }
 
 async function initToolsPageMode() {
@@ -1060,7 +1060,7 @@ async function runInitBody() {
 }
 
 const adapter = window.__AI_MARKER_ADAPTER__;
-console.log(`🚀 ${adapter ? adapter.name : 'AI-Marker-Suite'} 打分助手加载中...`);
+console.log(`🚀 ${adapter ? adapter.name : 'AI-Marking-Assistant'} 打分助手加载中...`);
 console.log(`📌 [诊断] 脚本版本: ${SCRIPT_CONFIG.VERSION} | 平台: ${adapter ? adapter.name : '未知'} | 浏览器: ${navigator.userAgent.match(/(Chrome|Firefox|Edge)\/[\d.]+/)?.[0] || '未知'} | 时间: ${new Date().toLocaleString()}`);
 
 // 工具站读取方案与登录回调分别启动，首个请求到达时即可接收。
@@ -1105,7 +1105,7 @@ async function runNewTaskOnboardingFlow(currentUrlId) {
     }
 
     if (!GM_getValue(QUESTION_ONBOARDING_DISABLED, false)) {
-        if (!ProviderManager.hasApiKey('5plus1官方')) {
+        if (!ProviderManager.hasApiKey('SuperSpeed')) {
             showOnboardingDialog(true, 'first-launch');
             return;
         }
@@ -1272,7 +1272,7 @@ function registerMenuCommands() {
     if (typeof GM_registerMenuCommand === 'undefined' || window !== window.top) return;
 
     GM_registerMenuCommand('🛠️ 工具栏', () => {
-        window.open('https://aimarking.five-plus-one.com/tools', '_blank');
+        window.open(`${SCRIPT_CONFIG.TOOLS_ORIGIN}/tools`, '_blank');
     });
 
     GM_registerMenuCommand('📊 历史记录', () => {

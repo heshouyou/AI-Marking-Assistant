@@ -49,7 +49,7 @@ const storage={
  'ai-grading-presets':JSON.stringify({list:{Fixture:{question:'q',answer:'a',rubric:'r',workflowId:'fixture',gradingMode:'unattended',
   scoring:{maxScore:directMode?5:8,roundStep:0.5,roundMethod:'round'},batchConfig:{enabled:true,targetCount:3},blankDetection:{enabled:false}}},
   active:'Fixture',bindings:{[directMode?'ameqp#11(5.0分)':'ameqp#11(4.0分),12(4.0分)']:'Fixture'}}),
- 'ai-grading-providers-v2':JSON.stringify({providers:{'5plus1官方':{apiKey:'fixture'},Fixture:{endpoint:'https://ai.fixture.invalid/v1/chat/completions',apiKey:'fixture',models:{fixture:{}}}},activeProvider:'Fixture',activeModel:'fixture'}),
+ 'ai-grading-providers-v2':JSON.stringify({providers:{'SuperSpeed':{apiKey:'fixture'},Fixture:{endpoint:'https://ai.fixture.invalid/v1/chat/completions',apiKey:'fixture',models:{fixture:{}}}},activeProvider:'Fixture',activeModel:'fixture'}),
  'ai-grading-workflows':JSON.stringify({workflows:{Fixture:{id:'fixture',model:{provider:'Fixture',model:'fixture'},dualEval:null}},activeWorkflow:'fixture'})
 };
 const effects={requests:0,submits:[],palettes:0,keyups:0,alerts:[]};

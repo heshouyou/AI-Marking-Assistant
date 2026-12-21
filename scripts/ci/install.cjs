@@ -17,7 +17,7 @@ function rewriteInstallation(script, manifest, number) {
   const body = script.subarray(boundary);
   const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)/gm)];
   C.invariant(versions.length === 1 && versions[0][1].trim() === manifest.version && manifest.channel === 'prtest', 'PR metadata version differs from manifest');
-  const prefix = 'https://auto-update.aimarking.five-plus-one.com/ota/dev/prtest/';
+  const prefix = 'http://localhost:3000/ota/dev/prtest/';
   const original = prefix + number + '.user.js';
   const canonical = prefix + 'forgejo/' + number + '.user.js';
   C.invariant([original,canonical].includes(manifest.downloadUrl), 'Unexpected PR manifest installation URL');

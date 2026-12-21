@@ -10,7 +10,8 @@ const moduleCode = fs.readFileSync(path.join(root, 'src/core/marker-account.js')
 const expiresAt = Math.floor(Date.now() / 1000) + 600;
 const id = 'a'.repeat(32);
 const apiKey = 'sk-' + 'b'.repeat(24);
-const tabURL = 'https://tools.aimarking.five-plus-one.com/oauth/start?connect=' + id;
+const toolsOrigin = 'http://localhost:3000';
+const tabURL = toolsOrigin + '/oauth/start?connect=' + id;
 
 function scenario(claimResponses) {
     const stored = new Map(), requests = [], tabs = [];
@@ -19,7 +20,8 @@ function scenario(claimResponses) {
     const env = vm.createContext({
         window: page, document: page.document, crypto: webcrypto, structuredClone, AbortSignal, AbortController,
         setTimeout: callback => setTimeout(callback, 1), clearTimeout,
-        location: { origin: 'https://tools.aimarking.five-plus-one.com', pathname: '/', hash: '#script-connect=' + id },
+        SCRIPT_CONFIG: { TOOLS_ORIGIN: toolsOrigin, PLATFORM_ORIGIN: toolsOrigin },
+        location: { origin: toolsOrigin, pathname: '/', hash: '#script-connect=' + id },
         GM_getValue: (name, fallback) => stored.has(name) ? structuredClone(stored.get(name)) : fallback,
         GM_setValue: (name, value) => stored.set(name, structuredClone(value)),
         GM_listValues: () => [...stored.keys()], GM_deleteValue: name => stored.delete(name),
@@ -88,7 +90,7 @@ test('授权服务未响应时取消立即中止请求，并可重新发起', as
     await assert.rejects(connection, /cancelled/);
     assert.equal(aborted, true);
     assert.equal(tabs.length, 0);
-    assert.equal(stored.has('aimarker-active-connection-v1'), false);
+    assert.equal(stored.has('superspeed-active-connection-v1'), false);
     env.GM_xmlhttpRequest = normalRequest;
     await evaluate('connectMarkerAccount()');
     assert.equal(evaluate('markerManagedAccount().accountId'), account.accountId);
@@ -117,9 +119,9 @@ test('工具站回调只在对应的本地授权存在时提交，URL 不包含�
     };
     await evaluate('finishMarkerAccount()');
     assert.equal(sent, undefined);
-    stored.set('aimarker-portal-flow-' + id, { approval: proof, expires: expiresAt * 1000 });
+    stored.set('superspeed-portal-flow-' + id, { approval: proof, expires: expiresAt * 1000 });
     await evaluate('finishMarkerAccount()');
-    assert.equal(sent.url, 'https://tools.aimarking.five-plus-one.com/v1/portal/connect');
+    assert.equal(sent.url, toolsOrigin + '/v1/portal/connect');
     assert.equal(sent.init.credentials, 'same-origin');
     assert.equal(JSON.parse(sent.init.body).proof, proof);
     assert.equal(env.document.documentElement.dataset.markerAccount, 'approved');

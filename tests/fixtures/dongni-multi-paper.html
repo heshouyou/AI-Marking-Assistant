@@ -81,7 +81,7 @@ const storage = {
         } }, bindings: {}
     }),
     'ai-grading-providers-v2': JSON.stringify({ providers: {
-        '5plus1官方': { apiKey: 'fixture' },
+        'SuperSpeed': { apiKey: 'fixture' },
         Fixture: { endpoint: 'https://ai.fixture.invalid/v1/chat/completions', apiKey: 'fixture-api-secret', models: { fixture: {}, 'fixture-new': {} } }
     }, activeProvider: 'Fixture', activeModel: 'fixture' }),
     'ai-grading-workflows': JSON.stringify({ workflows: { fixture: {
@@ -109,7 +109,7 @@ const images = new Map(sequence.map(key => {
 }));
 window.GM_xmlhttpRequest = request => {
     const url = new URL(request.url);
-    if (url.hostname === 'api.aimarking.five-plus-one.com' && url.pathname === '/v1/telemetry/heartbeat') {
+    if (url.hostname === 'localhost' && url.pathname === '/v1/telemetry/heartbeat') {
         heartbeats.push({ body: JSON.parse(request.data), auth: request.headers.Authorization, timeout: request.timeout });
         queueMicrotask(() => telemetryTrial ? request.ontimeout() : request.onload({ status: 204 }));
         return { abort() {} };

@@ -17,7 +17,7 @@ const storage = new Map([
   ['ai-grading-presets', JSON.stringify({active: '作业', bindings: {}, list: {
     作业: {answer: '参考答案', rubric: '按步骤评分', scoring: {maxScore: 10, roundStep: 0.5}},
   }})],
-  ['aimarker-connected-account-v1', { accountId: 1, apiKey: 'sk-' + 'a'.repeat(32) }],
+  ['superspeed-connected-account-v1', { accountId: 1, apiKey: 'sk-' + 'a'.repeat(32) }],
 ]);
 window.GM_getValue = (key, fallback) => storage.get(key) ?? fallback;
 window.GM_setValue = (key, value) => storage.set(key, value);

@@ -1,66 +1,71 @@
 # 贡献指南
 
-AI 批改助手的开发在[内部 Forgejo 仓库](https://git.work.five-plus-one.com/fiveplusone-dev/AI-Marker-Suite)进行。先创建内部 Issue，再创建实施分支，PR 使用 `Closes #N` 关联同仓库问题，代码贡献以 dev 为目标分支。
+AI 批改助手的开发在 [GitHub 仓库](https://github.com/heshouyou/AI-Marking-Assistant) 进行。先创建 Issue，再创建实施分支，PR 使用 `Closes #N` 关联 Issue，代码贡献以 `dev` 为目标分支。
+
+## 分支与发布渠道
+
+```
+feature/* ──PR──▶ dev ──PR──▶ preview ──PR──▶ stable
+                  开发版        预览版        稳定版
+```
+
+- `dev`：功能与修复的合入目标
+- `preview`：dev 验证通过后合入，供预览用户灰度验证
+- `stable`：预览稳定后合入，合入即发布稳定版；已开启分支保护，只能通过 PR 合并
+- 分支同步 PR 使用 **Create a merge commit**，不要 squash
 
 ## 报告问题
 
-发现 Bug 或有功能建议，请到[内部 Issues](https://git.work.five-plus-one.com/fiveplusone-dev/AI-Marker-Suite/issues) 提交，提交前请：
+发现 Bug 或有功能建议，请到 [GitHub Issues](https://github.com/heshouyou/AI-Marking-Assistant/issues) 提交，提交前请：
 
 1. 先搜索是否已有相同问题
 2. 尽量提供完整信息：
    - 脚本版本号（设置面板顶部可查看）
    - 阅卷平台名称和网址
    - 浏览器类型和版本
-   - 从篡改猴菜单或助手的「关于」页选择「导出诊断包」，选中出问题的时间段后可将 ZIP 发给维护者
+   - 从篡改猴菜单或助手的「关于」页选择「导出诊断包」，选中出问题的时间段后可将 ZIP 附在 Issue 中
 3. 使用对应的 Issue 模板填写
 
 ## 新平台适配需求
 
 如果你希望支持新的阅卷平台：
 
-1. 在内部仓库提交新平台适配 Issue，说明场景、平台入口与预期行为
-2. 如果你能提供测试账号，适配速度会快很多，欢迎[联系作者](https://r-l.ink/contact)
-3. 如果你有开发能力，也可以参考[开发新适配器](https://aimarking.five-plus-one.com/advanced/adapter-dev)文档自行开发后提交 PR
+1. 在仓库提交新平台适配 Issue，说明场景、平台入口与预期行为
+2. 如果你能提供测试账号，适配速度会快很多
+3. 如果你有开发能力，也可以参考下方适配器开发流程自行开发后提交 PR
 
 ## 提交代码
 
 ### 开发新适配器
 
-1. 在内部仓库创建 Issue，并从 dev 创建 `fix/问题号-简述`、`feat/问题号-简述` 或任务约定的 `codex/` 分支
-2. 参考 [开发新适配器文档](https://aimarking.five-plus-one.com/advanced/adapter-dev)
-3. 建议参考 `src/adapters/wuyuetong/`（传统 jQuery 页面）或 `src/adapters/keewing/`（现代框架页面）作为实现模板
-4. 创建新分支，添加适配器代码
-5. 本地执行 `npm run build` 确认构建通过
-6. 提交 Pull Request，说明适配的平台、技术栈和测试情况
-
-### 临时测试版
-
-向内部 `dev` 分支提交 PR 后，内部 CI 会运行依赖审计、单元测试、打包验证和 Chromium/CDP 验收。成功构建在 Actions 记录中保存 `core-delivery`，服务器受限发布程序独立核验 PR 与成功 run 的关联后提供在线临时测试版。
-
-1. 从构建记录下载 artifact 中的 `ai_marker.user.js`，或使用服务器发布程序提供的链接，通过 Tampermonkey 安装。
-2. 临时测试版使用与正式版相同的名称和命名空间，安装后替换当前脚本。
-3. 按 PR 的改动场景验证，并在 PR 中记录结果。涉及批改时，建议使用脱敏答卷检查识别、评分和异常后的暂停行为。
-4. 后续提交生成新产物，受限发布程序只接收当前 head SHA；PR 关闭或改目标分支后回收已有在线临时目标。
-
-临时测试版版本为 `0.0.PR编号-prtest.构建号`，脚本内的自动更新检查暂停。验证结束后重装正式渠道脚本。PR 工作流只构建产物；服务器发布程序校验同仓库、开放状态、dev 目标、当前 head SHA 和成功 run 身份，且只处理静态产物。完整约定见 [.forgejo/README.md](.forgejo/README.md)。
+1. 创建 Issue，并从 `dev` 创建 `fix/问题号-简述` 或 `feat/问题号-简述` 分支
+2. 参考 `src/adapters/wuyuetong/`（传统 jQuery 页面）或 `src/adapters/keewing/`（现代框架页面）作为实现模板
+3. 添加适配器代码，并在构建配置中登记平台入口
+4. 本地执行 `npm run build` 确认构建通过，`npm test` 确认测试通过
+5. 提交 Pull Request，说明适配的平台、技术栈和测试情况
 
 ### 修改核心功能
 
-1. 创建内部 Issue，再从 dev 创建实施分支
-2. 修改代码后确保 `npm run build` 通过
+1. 创建 Issue，再从 `dev` 创建实施分支
+2. 修改代码后确保 `npm run build` 与 `npm test` 通过
 3. 提交 Pull Request，说明改动内容和动机
 
-::: note
-完整的适配器接口规范和选择器约定见[开发新适配器](https://aimarking.five-plus-one.com/advanced/adapter-dev)文档。
-:::
+涉及答卷校验、填分、提交、判分等数据安全路径时，规则见 [CLAUDE.md](./CLAUDE.md)，PR 中说明语义影响与验证方式。
+
+### 测试与验收
+
+- 单元测试：`npm test`
+- 构建：`npm run build -- --channel=dev`
+- 浏览器验收（可选，用于适配器与界面改动）：`npm run verify:browser`
+
+涉及批改行为时，建议使用脱敏答卷检查识别、评分和异常后的暂停行为，并在 PR 中记录验证结果。不要提交包含学生真实信息、答题卡截图等隐私内容。
 
 ## 改进文档
 
-文档站源码在[内部 AI-Marker-Suite-Docs](https://git.work.five-plus-one.com/fiveplusone-dev/AI-Marker-Suite-Docs) 仓库，以 docs-dev 为开发入口，欢迎：
+README 与 `docs/` 随代码一起维护：
 
-- 创建内部 Issue，并提交文档修正 PR
-- 补充截图、示例、常见问题
-- 翻译或优化表述
+- 提交文档修正 PR，补充截图、示例、常见问题
+- 文档改动后检查目录、链接与受影响页面的实际显示
 
 ## 行为准则
 

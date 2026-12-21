@@ -320,11 +320,11 @@ test('迁移兼容：内置双评工作流缺 mergeMode 时补 round', () => {
         workflows: {
             '双评模式(高精度)': {
                 id: 'dual', isBuiltin: true, description: '',
-                model: { provider: '5plus1官方', model: 'aimarker-fast' },
+                model: { provider: 'SuperSpeed', model: 'superspeed-fast' },
                 dualEval: {
                     enabled: true, threshold: 2,
-                    secondary: { provider: '5plus1官方', model: 'aimarker-fast' },
-                    arbitration: { provider: '5plus1官方', model: 'aimarker-pro' }
+                    secondary: { provider: 'SuperSpeed', model: 'superspeed-fast' },
+                    arbitration: { provider: 'SuperSpeed', model: 'superspeed-pro' }
                     // 故意缺 mergeMode / _migratedVersion —— 模拟旧版本存储
                 }
             }

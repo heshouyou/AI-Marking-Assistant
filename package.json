@@ -8,7 +8,7 @@
     "verify:bundle": "node scripts/verify-bundle.cjs",
     "verify:browser": "node scripts/verify-browser.cjs"
   },
-  "author": "5plus1",
+  "author": "SuperSpeed",
   "license": "GPL-3.0",
   "devDependencies": {
     "@fiveplusone/embedded-ui": "file:vendor/fiveplusone-embedded-ui-0.1.5.tgz",

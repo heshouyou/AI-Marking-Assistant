@@ -2,25 +2,27 @@ function isTrustedOfficialEndpoint(endpoint) {
     if (typeof endpoint !== 'string') return false;
     const configured = typeof SCRIPT_CONFIG !== 'undefined';
     if (configured && endpoint === SCRIPT_CONFIG.DEFAULT_ENDPOINT) return true;
-    if (endpoint === 'https://api.ai.five-plus-one.com/regional/shaoxing/v1/chat/completions') return true;
     try {
+        // 自建后台 SuperSpeed：只信任配置里声明的源，且路径必须是批改接口
         const url = new URL(endpoint);
-        // 自建后台（本地调试或自有域名）：只信任配置里声明的源，且路径必须是批改接口
         const trustedOrigins = configured && Array.isArray(SCRIPT_CONFIG.TRUSTED_API_ORIGINS)
             ? SCRIPT_CONFIG.TRUSTED_API_ORIGINS : [];
-        if (url.pathname === '/v1/chat/completions' && trustedOrigins.includes(url.origin)) return true;
-        return /^[a-z0-9][a-z0-9-]*\.ai\.five-plus-one\.com$/.test(url.hostname)
-            && endpoint === `https://${url.hostname}/v1/chat/completions`;
+        return url.pathname === '/v1/chat/completions' && trustedOrigins.includes(url.origin);
     } catch (_) { return false; }
 }
 
 const builtInOfficialEndpoints = [
     { id: 'primary', name: '主端点', endpoint: SCRIPT_CONFIG.DEFAULT_ENDPOINT },
-    { id: 'hongKong', name: '香港端点', endpoint: 'https://api-hk.ai.five-plus-one.com/v1/chat/completions' },
-    { id: 'shaoxing', name: '绍兴端点', endpoint: 'https://api.ai.five-plus-one.com/regional/shaoxing/v1/chat/completions' },
-    { id: 'backup', name: '上海备用端点', endpoint: SCRIPT_CONFIG.SHANGHAI_ENDPOINT },
+    ...(SCRIPT_CONFIG.SHANGHAI_ENDPOINT && SCRIPT_CONFIG.SHANGHAI_ENDPOINT !== SCRIPT_CONFIG.DEFAULT_ENDPOINT
+        ? [{ id: 'backup', name: '备用端点', endpoint: SCRIPT_CONFIG.SHANGHAI_ENDPOINT }]
+        : []),
 ];
-const builtInOfficialRoutes = { revision: 0, defaultEndpointId: 'primary', fallbackEndpointId: 'backup', endpoints: builtInOfficialEndpoints };
+const builtInOfficialRoutes = {
+    revision: 0,
+    defaultEndpointId: 'primary',
+    fallbackEndpointId: builtInOfficialEndpoints.length > 1 ? 'backup' : undefined,
+    endpoints: builtInOfficialEndpoints,
+};
 let officialApiRoutes = builtInOfficialRoutes;
 let officialApiRoutesFromLegacyCache = false;
 const officialApiRoutesStorageKey = 'ai-marker-official-api-routes-v3';
@@ -46,15 +48,15 @@ function applyOfficialApiRoutes(value, fromLegacyCache = false) {
     if (revision === officialApiRoutes.revision && !upgradesLegacyCache) return false;
     let { endpoints, defaultEndpointId, fallbackEndpointId } = official;
     if (endpoints === undefined) {
-        const legacyUrls = [official.endpoint, official.hongKongEndpoint, official.shaoxingEndpoint, official.backupEndpoint];
-        if (!legacyUrls[0] || !legacyUrls[3]
-            || (legacyUrls[1] !== undefined && legacyUrls[1] !== builtInOfficialEndpoints[1].endpoint)
-            || (legacyUrls[2] !== undefined && legacyUrls[2] !== builtInOfficialEndpoints[2].endpoint)) return false;
-        endpoints = builtInOfficialEndpoints.flatMap((entry, index) => legacyUrls[index] === undefined ? []
-            : [{ ...entry, endpoint: legacyUrls[index], name: entry.id === 'backup' && legacyUrls[index] !== SCRIPT_CONFIG.SHANGHAI_ENDPOINT
-                ? '备用端点' : entry.name }]);
+        // 旧缓存只保留了主端点与备用端点，其余线路已随自建后台收敛
+        const legacyUrls = [official.endpoint, official.backupEndpoint];
+        const primary = builtInOfficialEndpoints[0];
+        const backup = builtInOfficialEndpoints.find(entry => entry.id === 'backup');
+        if (!legacyUrls[0] || legacyUrls[0] !== primary.endpoint) return false;
+        if (legacyUrls[1] !== undefined && (!backup || legacyUrls[1] !== backup.endpoint)) return false;
+        endpoints = legacyUrls[1] === undefined ? [{ ...primary }] : [{ ...primary }, { ...backup }];
         defaultEndpointId = 'primary';
-        fallbackEndpointId = 'backup';
+        fallbackEndpointId = legacyUrls[1] === undefined ? undefined : 'backup';
     }
     if (!Array.isArray(endpoints) || !endpoints.length || endpoints.length > 24) return false;
     const ids = new Set();
@@ -136,8 +138,8 @@ function requestPublicConfiguration(url, maxSize, timeout = 3000) {
 const MODEL_RECOMMENDATION_KEYS = ['normal', 'trial', 'unattended', 'dualPrimary', 'dualSecondary', 'dualArbitration'];
 const OFFICIAL_MODEL_CACHE = 'ai-marker-official-model-catalog-v1';
 let officialModelCatalog = {
-    revision: 0, defaultModelId: 'aimarker-fast', recommendations: {},
-    models: [{ id: 'aimarker-fast', name: 'aimarker-fast', vision: true, enabled: true, multiplier: 1, multiplierLabel: '1x' }]
+    revision: 0, defaultModelId: 'superspeed-fast', recommendations: {},
+    models: [{ id: 'superspeed-fast', name: 'superspeed-fast', vision: true, enabled: true, multiplier: 1, multiplierLabel: '1x' }]
 };
 let officialModelRequest = null;
 let officialModelCheckedAt = null;
@@ -170,7 +172,7 @@ function applyOfficialModelCatalog(catalog) {
             !validModelCatalogLabel(multiplierLabel, 30) || !validModelCatalogLabel(priceHint, 40, true) ||
             typeof vision !== 'boolean' || typeof enabled !== 'boolean' ||
             !Number.isFinite(multiplier) || multiplier <= 0 || multiplier > 1000 ||
-            (id === 'aimarker-fast' && multiplier !== 1) ||
+            (id === 'superspeed-fast' && multiplier !== 1) ||
             (defaultReasoning !== undefined && !['minimal', 'low', 'medium', 'high'].includes(defaultReasoning))) return false;
         validated.set(id, { id, name, family, summary, vision, enabled, multiplier, multiplierLabel, priceHint, defaultReasoning });
     }
@@ -231,7 +233,7 @@ function startConfigurationRefresh() {
 }
 
 function refreshOfficialModelAccess() {
-    const providerName = '5plus1官方';
+    const providerName = 'SuperSpeed';
     const provider = ProviderManager.getProvider(providerName);
     const line = getOfficialApiLine(provider);
     const endpoint = line && getOfficialApiEndpoint(line);
@@ -283,7 +285,7 @@ function refreshOfficialModelAccess() {
 
 function quickModelChoices(providerName) {
     const provider = ProviderManager.getProvider(providerName);
-    const official = providerName === '5plus1官方' && isOfficialModelProvider(provider);
+    const official = providerName === 'SuperSpeed' && isOfficialModelProvider(provider);
     if (official) {
         const catalog = readOfficialModelCache();
         void refreshOfficialModelCatalog();
@@ -558,7 +560,7 @@ const ProviderManager = {
                 provider.models = {};
                 changed = true;
             }
-            if (name === '5plus1官方' && isOfficialModelProvider(provider) && provider.models['deepseek-fast']) {
+            if (name === 'SuperSpeed' && isOfficialModelProvider(provider) && provider.models['deepseek-fast']) {
                 delete provider.models['deepseek-fast'];
                 if (this.data.activeProvider === name && this.data.activeModel === 'deepseek-fast') this.data.activeModel = 'deepseek-flash';
                 changed = true;
@@ -592,13 +594,13 @@ const ProviderManager = {
     _getDefault() {
         return {
             providers: {
-                "5plus1官方": {
+                "SuperSpeed": {
                     endpoint: SCRIPT_CONFIG.DEFAULT_ENDPOINT,
                     apiKey: "",
                     models: {
-                        "aimarker-fast": { label: "快速批改", tags: ["轻量", "推荐"], isBuiltin: true },
+                        "superspeed-fast": { label: "快速批改", tags: ["轻量", "推荐"], isBuiltin: true },
                         "deepseek-flash": { label: "DeepSeek Flash", tags: ["快速", "内置"], isBuiltin: true },
-                        "aimarker-pro": { label: "高精度批改", tags: ["专业", "推荐"], isBuiltin: true }
+                        "superspeed-pro": { label: "高精度批改", tags: ["专业", "推荐"], isBuiltin: true }
                     },
                     isBuiltin: true
                 },
@@ -611,8 +613,8 @@ const ProviderManager = {
                     }
                 }
             },
-            activeProvider: "5plus1官方",
-            activeModel: "aimarker-fast"
+            activeProvider: "SuperSpeed",
+            activeModel: "superspeed-fast"
         };
     },
     _migrateFromV1(oldData) {
@@ -679,7 +681,7 @@ const ProviderManager = {
         return Object.prototype.hasOwnProperty.call(this.data.providers, name) ? this.data.providers[name] : null;
     },
     saveOfficialConnection(endpoint, apiKey) {
-        const provider = this.getProvider('5plus1官方');
+        const provider = this.getProvider('SuperSpeed');
         if (!provider) return false;
         const previous = { endpoint: provider.endpoint, endpointLine: provider.endpointLine, apiKey: provider.apiKey };
         const endpointLine = endpoint === 'default' || officialApiRoutes.endpoints.some(line => line.id === endpoint)
@@ -690,8 +692,8 @@ const ProviderManager = {
         try {
             if (this.save() !== false) { resetOfficialRouteHealth(); return true; }
         } catch (_) { /* 保留已保存的连接。 */ }
-        const current = this.getProvider('5plus1官方');
-        const saved = current === provider ? previous : this._storageBaseline?.providers?.['5plus1官方'] || previous;
+        const current = this.getProvider('SuperSpeed');
+        const saved = current === provider ? previous : this._storageBaseline?.providers?.['SuperSpeed'] || previous;
         if (current?.endpoint === connection.endpoint) current.endpoint = saved.endpoint;
         if (current?.endpointLine === connection.endpointLine) {
             if (saved.endpointLine) current.endpointLine = saved.endpointLine;
@@ -709,7 +711,7 @@ const ProviderManager = {
     },
     getCurrentEndpoint() {
         const provider = this.getCurrentProvider();
-        const line = this.data.activeProvider === '5plus1官方' ? getOfficialApiLine(provider) : '';
+        const line = this.data.activeProvider === 'SuperSpeed' ? getOfficialApiLine(provider) : '';
         return line ? getOfficialApiEndpoint(line) : provider.endpoint || SCRIPT_CONFIG.DEFAULT_ENDPOINT;
     },
     getCurrentApiKey() {
@@ -717,7 +719,7 @@ const ProviderManager = {
     },
     getCredentialConfig(providerName) {
         const provider = this.getProvider(providerName);
-        const account = providerName === '5plus1官方' && getOfficialApiLine(provider) &&
+        const account = providerName === 'SuperSpeed' && getOfficialApiLine(provider) &&
             typeof markerManagedAccount === 'function' ? markerManagedAccount() : null;
         return account ? { apiKey: '', officialAccountId: account.accountId } : { apiKey: provider?.apiKey || '' };
     },
@@ -732,7 +734,7 @@ const ProviderManager = {
     getCallConfig(providerName, modelId) {
         const provider = this.getProvider(providerName);
         if (!provider || !modelId) return null;
-        const officialApiLine = providerName === '5plus1官方' ? getOfficialApiLine(provider) : '';
+        const officialApiLine = providerName === 'SuperSpeed' ? getOfficialApiLine(provider) : '';
         const catalogModel = officialApiLine && readOfficialModelCache().models.find(model => model.id === modelId);
         if (catalogModel ? !catalogModel.enabled : !Object.hasOwn(provider.models || {}, modelId)) return null;
         return {
@@ -862,7 +864,7 @@ const WorkflowManager = {
         }
         for (const [name, wf] of Object.entries(this.data.workflows)) {
             for (const model of [wf.model, wf.dualEval?.secondary, wf.dualEval?.arbitration]) {
-                if (model?.provider === '5plus1官方' && model.model === 'deepseek-fast' &&
+                if (model?.provider === 'SuperSpeed' && model.model === 'deepseek-fast' &&
                     isOfficialModelProvider(providerMap[model.provider])) {
                     model.model = 'deepseek-flash';
                     changed = true;
@@ -927,25 +929,25 @@ const WorkflowManager = {
                 "快速批改(推荐)": {
                     id: "fast",
                     description: "快速低价，适合大多数题型",
-                    model: { provider: "5plus1官方", model: "aimarker-fast", reasoningEffort: "minimal" },
+                    model: { provider: "SuperSpeed", model: "superspeed-fast", reasoningEffort: "minimal" },
                     dualEval: null,
                     isBuiltin: true
                 },
                 "普通批改": {
                     id: "normal",
                     description: "响应速度较慢，消耗额度相对较高，准确度较高",
-                    model: { provider: "5plus1官方", model: "aimarker-pro", reasoningEffort: "" },
+                    model: { provider: "SuperSpeed", model: "superspeed-pro", reasoningEffort: "" },
                     dualEval: null,
                     isBuiltin: true
                 },
                 "双评模式(高精度)": {
                     id: "dual",
                     description: "兼顾准确度、速度与价格",
-                    model: { provider: "5plus1官方", model: "aimarker-fast", reasoningEffort: "minimal" },
+                    model: { provider: "SuperSpeed", model: "superspeed-fast", reasoningEffort: "minimal" },
                     dualEval: {
                         enabled: true,
-                        secondary: { provider: "5plus1官方", model: "aimarker-fast", reasoningEffort: "minimal" },
-                        arbitration: { provider: "5plus1官方", model: "aimarker-pro", reasoningEffort: "" },
+                        secondary: { provider: "SuperSpeed", model: "superspeed-fast", reasoningEffort: "minimal" },
+                        arbitration: { provider: "SuperSpeed", model: "superspeed-pro", reasoningEffort: "" },
                         threshold: 2,
                         mergeMode: "round"
                     },
@@ -1222,7 +1224,7 @@ function callAIOnce(prompt, base64DataArray, config, onStreamUpdate, extraImages
     if (config.officialAccountId) {
         const account = markerManagedAccount();
         if (!account || account.accountId !== config.officialAccountId || !isTrustedOfficialEndpoint(config.endpoint)) {
-            return Promise.reject(fail(Object.assign(new Error('五加一账号连接已变化，请确认账号后继续'), { status: 401 })));
+            return Promise.reject(fail(Object.assign(new Error('SuperSpeed账号连接已变化，请确认账号后继续'), { status: 401 })));
         }
         apiKey = account.apiKey;
     }
@@ -1592,7 +1594,7 @@ function classifyTransientError(error, policy) {
 async function callAI(prompt, base64DataArray, config, onStreamUpdate, extraImages) {
     config = { ...config, signal: config.signal || window.aiGradingState.abortController?.signal };
     if (typeof DiagnosticLog !== 'undefined') config.diagnosticCallId = DiagnosticLog.traceId();
-    const selection = config.officialApiLine || (config.provider === '5plus1官方' ? getOfficialApiLine(config) : '');
+    const selection = config.officialApiLine || (config.provider === 'SuperSpeed' ? getOfficialApiLine(config) : '');
     if (selection) await refreshOfficialApiRoutes();
     const routes = selection ? officialApiRoutes : null;
     const preferred = routes ? resolveOfficialApiLine(selection, routes) : null;
@@ -1618,7 +1620,7 @@ async function callAI(prompt, base64DataArray, config, onStreamUpdate, extraImag
     const configuredLimit = Number(config.maxOutputTokens);
     let maxTokens = config.outputLimitEnabled === false || policy?.useProviderDefault
         ? null : (Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 2048);
-    const supportsCompletionBudget = config.model === 'aimarker-fast' && isTrustedOfficialEndpoint(config.endpoint);
+    const supportsCompletionBudget = config.model === 'superspeed-fast' && isTrustedOfficialEndpoint(config.endpoint);
     let maxCompletionTokens = null;
     let retriedWithProviderDefault = false;
     let serverRetried = 0;

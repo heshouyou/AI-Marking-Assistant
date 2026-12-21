@@ -10,6 +10,8 @@ const officialEndpointCheck = source.slice(0, source.indexOf('const builtInOffic
 // 切片加载器对源码结构的耦合点：新增被调函数时必须同步扩展起点
 const transport = source.slice(source.indexOf('function probeImageDimensions('), source.indexOf('// ========== 双评引擎 =========='));
 const config = { endpoint: 'https://example.test/chat/completions', apiKey: 'test', model: 'vision' };
+// 官方快速批改按自建后台的可信端点判定（默认端点 + TRUSTED_API_ORIGINS）
+const officialEndpoint = 'http://localhost:3000/v1/chat/completions';
 const event = (choice, usage) => `data: ${JSON.stringify({ choices: [choice], usage })}\n\n`;
 
 // —— mock 已知盲区（审计 C1-M1/M2/M3/M4，勿当真实时序/传输语义的证明）——
@@ -26,6 +28,8 @@ function setup(responses, cfg) {
     const context = {
         console: { log() {}, warn() {}, error() {} },
         URL, TextEncoder, clearTimeout, document: {}, DIAGNOSTIC_SCRIPT_VERSION: 'test',
+        SCRIPT_CONFIG: { DEFAULT_ENDPOINT: officialEndpoint, DEFAULT_MODEL: 'superspeed-fast',
+            TRUSTED_API_ORIGINS: ['http://localhost:3000', 'http://127.0.0.1:3000'] },
         isOfficialModelProvider: () => false,
         showInsufficientBalanceDialog: official => rechargeDialogs.push(official),
         window: { location: { hostname: 'grading.example' }, aiGradingState: { abortController: new AbortController() } },
@@ -107,9 +111,9 @@ test('请求失败保留 HTTP 状态、供应商和模型，过滤上游敏感�
         });
         await assert.rejects(e.call(), error => {
             assert.equal(error.status, status);
-            assert.equal(error.provider, '5plus1API');
+            assert.equal(error.provider, 'SuperSpeed');
             assert.equal(error.model, 'qwen3.8-flash');
-            assert.equal(error.modelTarget, '5plus1API/qwen3.8-flash');
+            assert.equal(error.modelTarget, 'SuperSpeed/qwen3.8-flash');
             const display = e.context.gradingFailureMessage(error);
             assert.ok(display.includes(reason));
             assert.ok(display.includes('HTTP ' + status));
@@ -247,7 +251,7 @@ test('官方快速批改超时重试后按 4096、8192、16384 提额，并消�
     const { call, requests, diagnostics } = setup([
         { kind: 'timeout' }, { body: truncated }, { body: exhaustedByReasoning }, { body: full },
     ], {
-        ...config, endpoint: 'https://api.ai.five-plus-one.com/v1/chat/completions', model: 'aimarker-fast', outputLimitEnabled: false,
+        ...config, endpoint: officialEndpoint, model: 'superspeed-fast', outputLimitEnabled: false,
         requestBudget, retryPolicy: { maxRetries: 3 },
     });
     assert.equal(await call(), '得分：8');
@@ -267,7 +271,7 @@ test('官方快速批改超时重试后按 4096、8192、16384 提额，并消�
 test('官方快速批改到达总输出重试上限，仍截断时停止', async () => {
     const truncated = event({ delta: { content: '得分：1' }, finish_reason: 'length' }, { completion_tokens: 9000 });
     const { call, requests } = setup([{ body: truncated }, { body: truncated }], {
-        ...config, endpoint: 'https://api.ai.five-plus-one.com/v1/chat/completions', model: 'aimarker-fast', maxOutputTokens: 8192,
+        ...config, endpoint: officialEndpoint, model: 'superspeed-fast', maxOutputTokens: 8192,
     });
     await assert.rejects(call(), error => error.code === 'OUTPUT_TRUNCATED');
     assert.equal(requests.length, 2);

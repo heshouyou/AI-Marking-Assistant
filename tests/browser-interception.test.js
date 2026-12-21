@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { isCancelledInterception, isFixtureBackgroundRequest } = require('../scripts/browser-interception.cjs');
 test('only known background checks are retired during fixture navigation', () => {
-    const host = 'https://auto-update.aimarking.five-plus-one.com';
+    const host = 'http://localhost:3000';
     for (const channel of ['', 'dev/', 'preview/']) {
         for (const file of ['manifest.json?_t=123', 'ai_marker.user.js']) {
             const url = new URL(host + '/ota/' + channel + file);

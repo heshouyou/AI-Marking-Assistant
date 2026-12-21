@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 function page(store, faults = {}) {
     const context = { window: {}, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout,
-        SCRIPT_CONFIG: { DEFAULT_ENDPOINT: 'https://example.test/v1/chat/completions', DEFAULT_MODEL: 'aimarker-fast' },
+        SCRIPT_CONFIG: { DEFAULT_ENDPOINT: 'https://example.test/v1/chat/completions', DEFAULT_MODEL: 'superspeed-fast' },
         GM_getValue(key, fallback) { if (faults.read) throw Error('read failed'); return key in store ? store[key] : fallback; },
         GM_setValue(key, value) { if (faults.write === key) throw Error('write failed'); store[key] = value; } };
     vm.createContext(context);
@@ -25,10 +25,10 @@ function setup() {
     return { store, first, second, a: first.PresetManager, b: second.PresetManager };
 }
 
-test('新配置默认提供 5plus1 官方与 OpenAI 兼容供应商', () => {
+test('新配置默认提供 SuperSpeed 官方与 OpenAI 兼容供应商', () => {
     const store = {};
     const { ProviderManager } = page(store);
-    const names = ['5plus1官方', 'OpenAI兼容'];
+    const names = ['SuperSpeed', 'OpenAI兼容'];
     assert.deepEqual(Object.keys(ProviderManager.data.providers), names);
     assert.deepEqual(Object.keys(stored(store, 'ai-grading-providers-v2').providers), names);
 });
@@ -152,16 +152,16 @@ test('供应商旧页面保存保留新供应商和已更新的访问凭证', ()
 });
 test('供应商凭证与模型标签的独立更新可以合并', () => {
     const { store, first, second } = setup(); const a = first.ProviderManager, b = second.ProviderManager;
-    a.data.providers['5plus1官方'].apiKey = 'updated-test-token'; a.save();
-    b.data.providers['5plus1官方'].models['aimarker-fast'].label = '新标签'; assert.equal(b.save(), true);
-    const data = stored(store, 'ai-grading-providers-v2').providers['5plus1官方'];
-    assert.equal(data.apiKey, 'updated-test-token'); assert.equal(data.models['aimarker-fast'].label, '新标签');
+    a.data.providers['SuperSpeed'].apiKey = 'updated-test-token'; a.save();
+    b.data.providers['SuperSpeed'].models['superspeed-fast'].label = '新标签'; assert.equal(b.save(), true);
+    const data = stored(store, 'ai-grading-providers-v2').providers['SuperSpeed'];
+    assert.equal(data.apiKey, 'updated-test-token'); assert.equal(data.models['superspeed-fast'].label, '新标签');
 });
 test('供应商同一凭证的并行修改拒绝覆盖', () => {
     const { store, first, second } = setup(); const a = first.ProviderManager, b = second.ProviderManager;
-    a.data.providers['5plus1官方'].apiKey = 'a-test-token'; a.save();
-    b.data.providers['5plus1官方'].apiKey = 'b-test-token'; assert.equal(b.save(), false);
-    assert.equal(stored(store, 'ai-grading-providers-v2').providers['5plus1官方'].apiKey, 'a-test-token');
+    a.data.providers['SuperSpeed'].apiKey = 'a-test-token'; a.save();
+    b.data.providers['SuperSpeed'].apiKey = 'b-test-token'; assert.equal(b.save(), false);
+    assert.equal(stored(store, 'ai-grading-providers-v2').providers['SuperSpeed'].apiKey, 'a-test-token');
 });
 test('工作流旧页面切换流程保留另一页面的模型设置', () => {
     const { store, first, second } = setup(); const a = first.WorkflowManager, b = second.WorkflowManager;

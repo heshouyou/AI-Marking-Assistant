@@ -13,10 +13,10 @@ function gradingFixture(responses) {
     load(fixture, 'src/core/prompt.js');
     sb.responses = responses;
     sb.workflow = {
-        model: { provider: '5plus1官方', model: 'aimarker-fast' },
+        model: { provider: 'SuperSpeed', model: 'superspeed-fast' },
         dualEval: { enabled: true, threshold: 1,
             secondary: {provider: '校内模型', model: 'grader-b'},
-            arbitration: {provider: '5plus1官方', model: 'aimarker-pro'} }
+            arbitration: {provider: 'SuperSpeed', model: 'superspeed-pro'} }
     };
     sb.transport = async (_prompt, _images, config) => {
         const response = sb.responses[config.model];
@@ -35,20 +35,20 @@ function gradingFixture(responses) {
 const parsed = score => '【答案复述】已作答\n【评分依据】按标准核对\n【得分】' + score;
 
 test('双评及三评分别保存实际评分模型，依据带有对应标识', async () => {
-    const e = gradingFixture({'aimarker-fast':parsed(2), 'grader-b':parsed(2), 'aimarker-pro':parsed(3)});
+    const e = gradingFixture({'superspeed-fast':parsed(2), 'grader-b':parsed(2), 'superspeed-pro':parsed(3)});
     const consensus = await e.grade();
-    assert.equal(e.sb.formatGradingModel(consensus.dualEval.modelA), '5plus1API/aimarker-fast');
+    assert.equal(e.sb.formatGradingModel(consensus.dualEval.modelA), 'SuperSpeed/superspeed-fast');
     assert.equal(e.sb.formatGradingModel(consensus.dualEval.modelB), '校内模型/grader-b');
-    assert.match(consensus.scoringBasis, /【模型A】 5plus1API\/aimarker-fast/);
+    assert.match(consensus.scoringBasis, /【模型A】 SuperSpeed\/superspeed-fast/);
     assert.match(consensus.scoringBasis, /【模型B】 校内模型\/grader-b/);
     e.sb.responses['grader-b']=parsed(4);
     const result = await e.grade();
     assert.equal(result.dualEval.result, 'arbitration');
-    assert.equal(e.sb.formatGradingModel(result.dualEval.arbitrationModel), '5plus1API/aimarker-pro');
+    assert.equal(e.sb.formatGradingModel(result.dualEval.arbitrationModel), 'SuperSpeed/superspeed-pro');
 });
 
 test('双评单边、全边与仲裁错误均保留具体角色与 HTTP 状态', async () => {
-    const e = gradingFixture({'aimarker-fast':404, 'grader-b':parsed(4), 'aimarker-pro':504});
+    const e = gradingFixture({'superspeed-fast':404, 'grader-b':parsed(4), 'superspeed-pro':504});
     const checked = [];
     async function failure() {
         await assert.rejects(e.grade(), error => {
@@ -61,12 +61,12 @@ test('双评单边、全边与仲裁错误均保留具体角色与 HTTP 状态',
     await failure();
     e.sb.responses['grader-b']=502;
     await failure();
-    e.sb.responses['aimarker-fast']=parsed(2);
+    e.sb.responses['superspeed-fast']=parsed(2);
     e.sb.responses['grader-b']=parsed(4);
     await failure();
-    assert.match(checked[0], /模型A：接口不存在或模型未找到（HTTP 404） · 5plus1API\/aimarker-fast/);
-    assert.match(checked[1], /模型A：.+HTTP 404.+aimarker-fast；模型B：网关错误（HTTP 502） · 校内模型\/grader-b/);
-    assert.match(checked[2], /仲裁模型：网关错误（HTTP 504） · 5plus1API\/aimarker-pro/);
+    assert.match(checked[0], /模型A：接口不存在或模型未找到（HTTP 404） · SuperSpeed\/superspeed-fast/);
+    assert.match(checked[1], /模型A：.+HTTP 404.+superspeed-fast；模型B：网关错误（HTTP 502） · 校内模型\/grader-b/);
+    assert.match(checked[2], /仲裁模型：网关错误（HTTP 504） · SuperSpeed\/superspeed-pro/);
 });
 
 test('单份失败重试读取已保存配置而不重建当前答卷上下文', async () => {

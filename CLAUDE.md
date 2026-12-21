@@ -1,6 +1,6 @@
-# AI-Marker-Suite (Core) 开发约定
+# AI-Marking-Assistant (Core) 开发约定
 
-油猴脚本主体仓库。开发、Issue 与 PR 位于内部 Forgejo 的 fiveplusone-dev/AI-Marker-Suite。push 到 dev / preview / stable 由内部 CI 构建验证，再经独立 HTTPS 接收端发布到对应 OTA 渠道，**push stable 等于向全体用户发布稳定版**。工作流与产物约定见 `.forgejo/README.md`；选定分支与 GitHub Release 由服务器私有同步程序维护。
+油猴脚本主体仓库。开发、Issue 与 PR 位于 GitHub 的 heshouyou/AI-Marking-Assistant。push 到 dev / preview / stable 后按渠道构建，产物发布到自建平台 SuperSpeed 的 OTA 渠道（当前为本地构建后上传），**push stable 等于向全体用户发布稳定版**。构建与产物约定见本文「构建与验证」，发布产物为 `dist/ai_marker.user.js` 与 `dist/manifest.json`。
 
 ## 分支流向（必须遵守）
 
@@ -19,7 +19,7 @@ feature/* ──PR──▶ dev ──PR──▶ preview ──PR──▶ stab
 2. **合并进入 preview 前必须经用户明确确认**，不得自动合并。即使改动已验证、PR 已建好，也要停下等确认
 3. 合并进入 stable（发布稳定版）同样必须经用户明确确认
 4. stable 有分支保护，禁止直接 push，一律走 PR
-5. 贡献者的 PR 若误指 stable：在内部 Forgejo 改 base 为 dev，再按开发流程验收
+5. 贡献者的 PR 若误指 stable：在 GitHub 改 base 为 dev，再按开发流程验收
 6. 紧急热修复例外：从 stable 切 hotfix 分支 → PR 到 stable → 合并发布后，立刻把修复 cherry-pick 回 dev 和 preview
 
 ## 版本规则
@@ -31,7 +31,7 @@ feature/* ──PR──▶ dev ──PR──▶ preview ──PR──▶ stab
 **4 段语义**（第 3 段 = 稳定版批次号，第 4 段 = 灰度批次号）：
 - 功能批进 dev 时：第 4 段 +1（`1.21.10.0 → 1.21.10.1`），CHANGELOG 新增对应 key（如 `'1.21.10.1': [...]`），第 3 段不动
 - stable 发布时：第 3 段 +1、第 4 段归零（`1.21.10.2 → 1.21.11.0`），灰度 key 汇总为正式 key（如 `'1.21.11'`）并删除灰度 key
-- 业务版本发布沿用递增规则；同版本 CI 基础设施重新部署只允许工作流、CI 辅助脚本、忽略项和开发流程文档差异，仍执行全部构建门禁。dev / preview 显式使用 Unix 毫秒构建号。CI 基础设施可按各渠道的独立 PR 更新，功能与 VERSION 遵循各自的发布流程。
+- 业务版本发布沿用递增规则；同版本基础设施调整只允许工作流、辅助脚本、忽略项和开发流程文档差异，仍执行全部构建门禁。dev / preview 显式使用 Unix 毫秒构建号。构建门禁以本地 `npm test` 与 `npm run build` 为准；接入 CI 后按渠道独立 PR 更新工作流。
 
 - 新版本条目写入 `SCRIPT_CONFIG.CHANGELOG`，条目格式：`【新平台】/【新功能】/【优化】/【修复】/【文档】+ 一句话描述`
 - CHANGELOG 与发布文案中的脚本头关键字使用「match」「connect」等自然文字，发布辅助脚本统一处理用户提及符号。
@@ -41,11 +41,11 @@ feature/* ──PR──▶ dev ──PR──▶ preview ──PR──▶ stab
 ## 发布清单（stable 发版）
 
 1. dev 上：从灰度 CHANGELOG key（第 4 段 > 0）汇总正式条目，升 VERSION（第 3 段 +1、第 4 段归零），删除灰度 key，写正式 CHANGELOG key，跑构建验证
-2. PR dev→preview，merge commit 合并 → 自动发预览渠道，并创建或更新 Forgejo 预发布 `preview-latest`，由服务器私有程序同步 GitHub
-3. 验证 preview 渠道 manifest、Forgejo 预发布与 GitHub 同步结果
-4. PR preview→stable，merge commit 合并 → 内部 CI 验证后发布稳定渠道
-5. 在内部仓库打 tag 并推送：`git tag v1.21.10.0 && git push origin v1.21.10.0` → 内部 CI 创建 Forgejo Release，包含更新说明、脚本、manifest 与身份记录；服务器私有程序同步 GitHub Release
-6. 如有新平台：文档站仓库 AI-Marker-Suite-Docs 新增平台页、更新 platform index 和 config.ts 侧边栏/SEO
+2. PR dev→preview，merge commit 合并 → 构建 `--channel=preview`，把 `dist/` 产物发布到 SuperSpeed 的 OTA 预览目录，并创建或更新预发布 `preview-latest`
+3. 验证 preview 渠道 manifest 与脚本安装结果
+4. PR preview→stable，merge commit 合并 → 构建 `--channel=stable`，发布稳定渠道
+5. 打 tag 并推送：`git tag v1.21.11.0 && git push origin v1.21.11.0` → 在 GitHub Release 附上 `dist/ai_marker.user.js` 与 `dist/manifest.json`
+6. 如有新平台：更新 README 支持平台清单与 `docs/platforms/index.md`
 
 ## 构建与验证
 
@@ -62,7 +62,7 @@ npm run build -- --channel=dev
 遇到 bug、新需求、新平台适配时，严格按以下顺序执行：
 
 1. **分析**：定位根因 / 确认方案，给出结论
-2. **提 Issue**：先在内部仓库描述问题、根因、修复方向。bug 用 `[Bug]` 前缀，新功能/平台用 `[Feature]` 前缀
+2. **提 Issue**：先在 GitHub 仓库描述问题、根因、修复方向。bug 用 `[Bug]` 前缀，新功能/平台用 `[Feature]` 前缀
 3. **实施**：创建 `fix/issue号-简述` 或 `feat/issue号-简述` 分支，动手改代码
 4. **提 PR**：PR 正文用 `Closes #N` 关联 issue，写清问题/修复/校验
 5. **验证**：构建通过后提交，合并后走发布链
@@ -81,7 +81,7 @@ npm run build -- --channel=dev
 
 ## 产品文案与文档维护
 
-- 常规产品界面、README、文档站、平台指南和 FAQ 按当前功能、适用任务和操作步骤组织，面向第一次阅读的用户独立成立。
+- 常规产品界面、README、`docs/` 平台指南和 FAQ 按当前功能、适用任务和操作步骤组织，面向第一次阅读的用户独立成立。
 - 文档维护是把变化融入完整说明，不是把最近开发的内容逐项追加到首页、目录或正文。版本变化集中在更新日志；常规说明保留影响安装选择、兼容性、迁移与故障排查的版本要求。
 - 使用直接、自然的用户语言。界面展示操作、进度、结果和下一步；实现原理、内部字段、数据库术语、测试与审计记录留在开发资料和日志。
 - 完成文档修改后检查整个用户可见范围：正文、标题、目录、卡片、FAQ、搜索摘要、SEO 描述、元数据、文件名、commit、PR 和交付说明。用户未参与会话也应能读懂；不要复述否决、修改过程或自证式声明。

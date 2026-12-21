@@ -1287,7 +1287,7 @@ function createSettingsPanel(options) {
                 </div>
                 <div class="api-key-warning hidden" id="api-key-warning">
                     <span class="warn-icon">!</span>
-                    <span>请连接五加一账号或填写所选供应商的 API 密钥。</span>
+                    <span>请连接SuperSpeed账号或填写所选供应商的 API 密钥。</span>
                 </div>
 
                 <!-- 勤勉加分 -->
@@ -1385,7 +1385,7 @@ function createSettingsPanel(options) {
                         <div style="margin-top:10px;">
                             <button class="footer-btn danger" id="btn-reset-config" style="width:100%;">恢复默认设置</button>
                         </div>
-                        <div style="font-size:11px;color:#86868b;margin-top:4px;">重置方案、供应商和工作流，并解除此浏览器的五加一账号连接。</div>
+                        <div style="font-size:11px;color:#86868b;margin-top:4px;">重置方案、供应商和工作流，并解除此浏览器的SuperSpeed账号连接。</div>
                     </div>
                 </div>
             </div>
@@ -1422,78 +1422,41 @@ function createSettingsPanel(options) {
                                 <span class="about-link-icon about-link-icon-svg">${FivePlusOneEmbeddedUI.renderDecorativeIcon('upload')}</span>
                                 <span class="about-link-text">
                                     <span>上传诊断包</span>
-                                    <span class="about-link-desc" style="display:block;">登录五加一账号后提交给支持人员</span>
+                                    <span class="about-link-desc" style="display:block;">登录SuperSpeed账号后提交给支持人员</span>
                                 </span>
                             </button>
-                            <a href="https://aimarking.five-plus-one.com/" target="_blank" class="about-link">
+                            <a href="${SCRIPT_CONFIG.DOCS_URL}" target="_blank" class="about-link">
                                 <span class="about-link-icon about-link-icon-svg">${FivePlusOneEmbeddedUI.renderDecorativeIcon('book-open')}</span>
                                 <div class="about-link-text">
                                     <div>帮助文档</div>
                                     <div class="about-link-desc">查看使用教程和常见问题</div>
                                 </div>
                             </a>
-                            <a href="https://github.com/five-plus-one/AI-Marker-Suite" target="_blank" class="about-link">
+                            <a href="https://github.com/heshouyou/AI-Marking-Assistant" target="_blank" class="about-link">
                                 <span class="about-link-icon about-link-icon-svg">${FivePlusOneEmbeddedUI.renderDecorativeIcon('git-branch')}</span>
                                 <div class="about-link-text">
                                     <div>GitHub 仓库</div>
                                     <div class="about-link-desc">查看源代码、提交反馈</div>
                                 </div>
                             </a>
-                            <a href="https://r-l.ink/contact" target="_blank" class="about-link">
+                            <a href="${SCRIPT_CONFIG.REPO_URL}/issues" target="_blank" class="about-link">
                                 <span class="about-link-icon about-link-icon-svg">${FivePlusOneEmbeddedUI.renderDecorativeIcon('mail')}</span>
                                 <div class="about-link-text">
-                                    <div>联系作者</div>
-                                    <div class="about-link-desc">反馈问题、请求适配更多平台</div>
+                                    <div>问题反馈</div>
+                                    <div class="about-link-desc">提交问题、请求适配更多平台</div>
                                 </div>
                             </a>
-                        </div>
-                    </div>
-
-                    <div class="about-support">
-                        <div class="about-support-title">☕ 支持作者</div>
-                        <div class="about-support-desc">如果这个工具对您有帮助，欢迎请作者喝杯咖啡！您的支持是持续更新的动力。</div>
-                        <div class="about-qrcodes">
-                            <div class="about-qrcode">
-                                <img src="https://r-l.ink/paywx1" alt="微信赞赏" onerror="this.style.display='none'">
-                                <div class="about-qrcode-label">微信赞赏</div>
-                            </div>
-                            <div class="about-qrcode">
-                                <img src="https://r-l.ink/payzfb1" alt="支付宝赞赏" onerror="this.style.display='none'">
-                                <div class="about-qrcode-label">支付宝赞赏</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-top:16px;">
-                        <div class="about-section-title">关注公众号</div>
-                        <div style="text-align:center;">
-                            <img src="https://r-l.ink/wxmp1" alt="微信公众号" style="width:120px;height:120px;border-radius:8px;border:1px solid rgba(0,0,0,0.1);" onerror="this.style.display='none'">
-                            <div style="font-size:11px;color:#86868b;margin-top:4px;">扫码关注公众号获取最新动态</div>
                         </div>
                     </div>
 
                     <div class="about-section" style="margin-top:20px;">
-                        <div class="about-section-title">社区与交流</div>
+                        <div class="about-section-title">平台与仓库</div>
                         <div class="about-links">
-                            <a href="https://five-plus-one.com" target="_blank" class="about-link">
+                            <a href="${SCRIPT_CONFIG.PLATFORM_ORIGIN}" target="_blank" class="about-link">
                                 <span class="about-link-icon">🌐</span>
                                 <div class="about-link-text">
-                                    <div>作者主页</div>
-                                    <div class="about-link-desc">五加一的星空</div>
-                                </div>
-                            </a>
-                            <a href="https://r-l.ink/s/L9Akf" target="_blank" class="about-link">
-                                <span class="about-link-icon">💬</span>
-                                <div class="about-link-text">
-                                    <div>微信交流群</div>
-                                    <div class="about-link-desc">加入微信群交流讨论</div>
-                                </div>
-                            </a>
-                            <a href="https://r-l.ink/s/WbMrR" target="_blank" class="about-link">
-                                <span class="about-link-icon">👥</span>
-                                <div class="about-link-text">
-                                    <div>QQ 交流群</div>
-                                    <div class="about-link-desc">加入QQ群交流讨论</div>
+                                    <div>SuperSpeed 平台</div>
+                                    <div class="about-link-desc">密钥、余额与方案管理</div>
                                 </div>
                             </a>
                         </div>
@@ -1505,7 +1468,7 @@ function createSettingsPanel(options) {
                     </div>
 
                     <div class="about-copyright">
-                        <div>AI 批改助手 © ${new Date().getFullYear()} Five Plus One</div>
+                        <div>AI 批改助手 © ${new Date().getFullYear()} SuperSpeed</div>
                         <div style="margin-top:4px;">Made with ❤️ for teachers</div>
                     </div>
                 </div>
@@ -1712,7 +1675,7 @@ function createSettingsPanel(options) {
     const cloudStatus = message => { cloud('status').textContent = message; };
     let cloudBusy = false;
     const cloudErrors = {
-        sign_in_required: '请先登录五加一账号，再回到这里重试。',
+        sign_in_required: '请先登录SuperSpeed账号，再回到这里重试。',
         changed: '云端已更新，请先同步最新内容，再决定是否保存本地修改。',
         missing_source: '当前账号下找不到原方案，请重新拉取云端方案。',
         invalid_preset: '请先保存完整的参考答案和评卷标准。',
@@ -1735,7 +1698,7 @@ function createSettingsPanel(options) {
             if (needsLogin && !markerPresetSession()) {
                 const nonce = markerRandomHex(16);
                 GM_setValue(PRESET_CONNECT, { nonce, expires: Date.now() + 180000 });
-                cloudStatus('请在工具站登录五加一账号，完成后回到本页。');
+                cloudStatus('请在工具站登录SuperSpeed账号，完成后回到本页。');
                 GM_openInTab(MARKER_TOOLS_ORIGIN + '/#presets', { active: true, setParent: true });
                 for (let i = 0; i < 180 && !markerPresetSession() && GM_getValue(PRESET_CONNECT)?.nonce === nonce; i++)
                     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -1866,7 +1829,7 @@ function createSettingsPanel(options) {
 
     // 恢复默认设置
     panel.querySelector('#btn-reset-config').onclick = async () => {
-        if (await showConfirmModal('确定要恢复默认设置吗？\n\n将重置：\n• 所有配置方案\n• 供应商与模型\n• 工作流配置\n• 此浏览器的五加一账号连接\n\n此操作不可撤销！')) {
+        if (await showConfirmModal('确定要恢复默认设置吗？\n\n将重置：\n• 所有配置方案\n• 供应商与模型\n• 工作流配置\n• 此浏览器的SuperSpeed账号连接\n\n此操作不可撤销！')) {
             PresetManager.data = {
                 list: { "默认配置": { question: '', answer: '', rubric: '', workflowId: 'fast', gradingMode: 'normal', scoring: { roundStep: 1, roundMethod: 'round' } } },
                 active: "默认配置",
@@ -2382,10 +2345,10 @@ function fillFormFromActivePreset() {
     // 重置校验状态：清除上一配置残留的错误高亮（showErrors:false 只清不高亮）
     if (typeof validateRequiredFields === 'function') validateRequiredFields({ showErrors: false });
 
-    // 供应商下拉（仅用于管理供应商配置，默认选中 5plus1官方）
+    // 供应商下拉（仅用于管理供应商配置，默认选中 SuperSpeed）
     renderProviderDropdown();
     const currentProviderSelect = document.getElementById('ai-provider');
-    const defaultProvider = ProviderManager.data.providers['5plus1官方'] ? '5plus1官方' : Object.keys(ProviderManager.data.providers)[0];
+    const defaultProvider = ProviderManager.data.providers['SuperSpeed'] ? 'SuperSpeed' : Object.keys(ProviderManager.data.providers)[0];
     if (defaultProvider && currentProviderSelect) {
         currentProviderSelect.value = defaultProvider;
     }
@@ -2881,7 +2844,7 @@ function updateUIVisibility() {
     const apiKeyWarning = document.getElementById('api-key-warning');
     const apiKeyBadge = document.getElementById('api-key-badge');
 
-    const official = provider === '5plus1官方';
+    const official = provider === 'SuperSpeed';
     apiKeyLink.hidden = !official;
     accountField.hidden = !official;
     document.getElementById('btn-del-provider').hidden = official;
@@ -2916,7 +2879,7 @@ function updateUIVisibility() {
 }
 
 function hasSettingsAccount() {
-    return document.getElementById('ai-provider')?.value === '5plus1官方' && Boolean(markerManagedAccount());
+    return document.getElementById('ai-provider')?.value === 'SuperSpeed' && Boolean(markerManagedAccount());
 }
 
 function updateGroupHints() {
@@ -3138,7 +3101,7 @@ function handleProviderChange() {
 }
 
 function handleOfficialEndpointChange() {
-    if (document.getElementById('ai-provider').value !== '5plus1官方') return;
+    if (document.getElementById('ai-provider').value !== 'SuperSpeed') return;
     const line = document.getElementById('official-endpoint').value;
     const saved = ProviderManager.saveOfficialConnection(line);
     updateUIVisibility();
@@ -3177,7 +3140,7 @@ function bindOfficialRouteTest(panel) {
         }
         clear();
         const key = markerManagedAccount()?.apiKey || keyInput.value.trim();
-        if (!key) { status.textContent = '请先连接五加一账号或填写 API 密钥。'; return; }
+        if (!key) { status.textContent = '请先连接SuperSpeed账号或填写 API 密钥。'; return; }
         const pending = new AbortController();
         controller = pending;
         test.textContent = '取消测试';
@@ -3226,8 +3189,8 @@ function officialApiLineLabel(line) {
 
 function refreshOfficialEndpointOptions() {
     const select = document.getElementById('official-endpoint');
-    if (!select || document.getElementById('ai-provider')?.value !== '5plus1官方') return;
-    const selected = getOfficialApiLine(ProviderManager.getProvider('5plus1官方'));
+    if (!select || document.getElementById('ai-provider')?.value !== 'SuperSpeed') return;
+    const selected = getOfficialApiLine(ProviderManager.getProvider('SuperSpeed'));
     const endpoints = officialApiRoutes.endpoints;
     select.replaceChildren(new Option(officialApiLineLabel('default'), 'default'),
         ...endpoints.map(line => new Option(line.name, line.id)));
@@ -3258,8 +3221,8 @@ async function handleNewProvider() {
 
 async function handleDeleteProvider() {
     const name = document.getElementById('ai-provider').value;
-    if (name === '5plus1官方') {
-        showAlertModal("默认供应商「5plus1官方」不允许删除！");
+    if (name === 'SuperSpeed') {
+        showAlertModal("默认供应商「SuperSpeed」不允许删除！");
         return;
     }
     if (Object.keys(ProviderManager.data.providers).length <= 1) {
@@ -3331,10 +3294,10 @@ function renderWorkflowDropdown(selectedId) {
 
 function markerWalletMarkup(location) {
     return '<div class="marker-wallet-line" id="marker-wallet' + (location === 'grading' ? '-grading' : '') + '" hidden>' +
-        '<span class="marker-wallet-summary"><strong>5plus1API 余额</strong> <output role="status" data-marker-wallet-value></output></span>' +
+        '<span class="marker-wallet-summary"><strong>SuperSpeed 余额</strong> <output role="status" data-marker-wallet-value></output></span>' +
         '<span class="marker-wallet-actions"><button type="button" class="preset-btn" data-marker-wallet-refresh data-fp-tooltip="查询最新余额">刷新</button>' +
-        '<button type="button" class="preset-btn" data-marker-wallet-reconnect data-fp-tooltip="重新授权当前五加一账号" hidden>重新连接</button>' +
-        '<a class="preset-btn marker-balance-link" data-marker-wallet-recharge target="_blank" rel="noopener noreferrer" data-fp-tooltip="打开五加一钱包">充值</a>' +
+        '<button type="button" class="preset-btn" data-marker-wallet-reconnect data-fp-tooltip="重新授权当前SuperSpeed账号" hidden>重新连接</button>' +
+        '<a class="preset-btn marker-balance-link" data-marker-wallet-recharge target="_blank" rel="noopener noreferrer" data-fp-tooltip="打开SuperSpeed钱包">充值</a>' +
         '<button type="button" class="fp-embedded-text-link" data-marker-wallet-disconnect data-fp-tooltip="解除此浏览器的账号绑定" hidden>解除绑定</button>' +
         '<button type="button" class="fp-embedded-text-link" data-marker-wallet-cancel hidden>取消授权</button></span></div>';
 }
@@ -3374,7 +3337,7 @@ function bindMarkerWalletSettings(panel) {
         const workflow = WorkflowManager.getWorkflow(panel.querySelector('#workflow-select').value);
         const principal = workflow?.model?.provider;
         const provider = panel.querySelector('#ai-provider').value;
-        const credential = principal && principal !== '5plus1官方' ? null : markerWalletCredential(provider);
+        const credential = principal && principal !== 'SuperSpeed' ? null : markerWalletCredential(provider);
         views.forEach(view => { view.hidden = !credential; });
         if (current?.credential !== credential?.credential || current?.managed !== credential?.managed) {
             clearRequest();
@@ -3406,7 +3369,7 @@ function bindMarkerWalletSettings(panel) {
         } catch (error) {
             if (request.signal.aborted) return;
             needsReconnect = markerWalletNeedsReconnect(credential, error.status);
-            showValue(!credential.managed && error.status === 403 ? '请在 5plus1API 密钥设置中开启查询用户额度' :
+            showValue(!credential.managed && error.status === 403 ? '请在 SuperSpeed 密钥设置中开启查询用户额度' :
                 needsReconnect ? '重新连接账号后可读取余额' : '暂未获取余额，可稍后刷新');
         } finally {
             if (active === request) {
@@ -3426,7 +3389,7 @@ function bindMarkerWalletSettings(panel) {
             clearRequest();
             reconnection = new AbortController();
             updateActions();
-            showValue('正在打开五加一账号授权页…');
+            showValue('正在打开SuperSpeed账号授权页…');
             try {
                 await connectMarkerAccount({
                     expectedAccountId: account.accountId, signal: reconnection.signal,
@@ -3434,7 +3397,7 @@ function bindMarkerWalletSettings(panel) {
                 });
                 current = undefined;
                 needsReconnect = false;
-                showToast('五加一账号已重新连接');
+                showToast('SuperSpeed账号已重新连接');
             } catch (error) {
                 showValue(markerConnectionMessage(error.code || error.message));
             } finally {
@@ -3450,14 +3413,14 @@ function bindMarkerWalletSettings(panel) {
             updateActions();
             let cancelled = false;
             try {
-                cancelled = !await showConfirmModal('解除此浏览器的五加一账号绑定？之后仍可重新连接。');
+                cancelled = !await showConfirmModal('解除此浏览器的SuperSpeed账号绑定？之后仍可重新连接。');
                 if (cancelled) return;
                 const latest = markerManagedAccount();
                 if (latest?.accountId !== account.accountId || latest?.uploadToken !== account.uploadToken ||
                     latest?.connectionToken !== account.connectionToken ||
                     latest?.apiKey !== account.apiKey) return;
                 const disconnected = await disconnectMarkerAccount();
-                showToast(disconnected ? '已解除五加一账号绑定' : '暂未解除账号绑定，请重试');
+                showToast(disconnected ? '已解除SuperSpeed账号绑定' : '暂未解除账号绑定，请重试');
                 accountChanged();
             } finally {
                 confirming = false;
@@ -3779,7 +3742,7 @@ function showWorkflowEditModal(wf) {
     function getModelOptions(providerName, current) {
         const provider = ProviderManager.getProvider(providerName);
         if (!provider) return '';
-        const official = providerName === '5plus1官方' && isOfficialModelProvider(provider);
+        const official = providerName === 'SuperSpeed' && isOfficialModelProvider(provider);
         const catalog = official ? readOfficialModelCache().models : [];
         const options = new Map(official ? catalog.filter(item => item.enabled && item.vision).map(item => [item.id, item.name])
             : Object.entries(provider.models || {}).map(([id, info]) => [id, info.label || id]));
@@ -4075,7 +4038,7 @@ function saveAISettings(event) {
     // 保存供应商配置（仅保存当前编辑的供应商，不设置"活跃"供应商）
     const provider = ProviderManager.getProvider(providerName);
     if (provider) {
-        if (providerName !== '5plus1官方') provider.endpoint = document.getElementById('api-endpoint').value;
+        if (providerName !== 'SuperSpeed') provider.endpoint = document.getElementById('api-endpoint').value;
         provider.apiKey = document.getElementById('api-key').value;
         if (ProviderManager.save() === false) return;
     }
@@ -4340,7 +4303,7 @@ function showOnboardingDialog(forceShow, mode) {
     _onboardingDialogOpen = true;
 
     mode = mode || 'first-launch';
-    if (!forceShow && ProviderManager.hasApiKey('5plus1官方') && mode !== 'new-question') {
+    if (!forceShow && ProviderManager.hasApiKey('SuperSpeed') && mode !== 'new-question') {
         _onboardingDialogOpen = false;
         return;
     }
@@ -4384,7 +4347,7 @@ function showOnboardingDialog(forceShow, mode) {
         const s = getStepInfo();
         const account = s.apiStep && markerManagedAccount();
         if (s.apiStep && !sameAccountCredential(accountCheck, account)) accountCheck = null;
-        const title = s.apiStep ? account ? '五加一账号已连接' : manualKeyEntry ? '输入 API 密钥' : '连接批改服务'
+        const title = s.apiStep ? account ? 'SuperSpeed账号已连接' : manualKeyEntry ? '输入 API 密钥' : '连接批改服务'
             : s.nameModeStep ? '配置方案' : s.workflowStep ? '选择评分方式' : s.ctxStep ? '填写批改资料' : '方案已保存';
 
         overlay.innerHTML = `
@@ -4427,9 +4390,9 @@ function showOnboardingDialog(forceShow, mode) {
             const pieces = celebrate && confirmed
                 ? Array.from({length: 8}, (_, index) => `<i style="--angle:${index * 45}deg;--piece:${index % 2 ? '#FCA948' : '#348B6B'}"></i>`).join('') : '';
             celebrate = false;
-            const message = _onboardingReconnect ? '正在打开五加一账号授权页…'
+            const message = _onboardingReconnect ? '正在打开SuperSpeed账号授权页…'
                 : accountCheck?.reconnectError || (confirmed ? `${resolveOfficialApiLine(result.line).name}已通过测试。`
-                : result?.reason === 'balance' ? '5plus1API 批改账户余额不足。'
+                : result?.reason === 'balance' ? 'SuperSpeed 批改账户余额不足。'
                     : result?.reason === 'service' ? '批改请求未通过。请核对账户余额或模型权限。'
                     : result?.reason === 'invalid' ? '当前账号连接无法使用，请重新连接账号。'
                         : result ? OFFICIAL_ROUTE_DELAY_MESSAGES[result.reason] || '暂时无法连接批改线路，请检查网络后重试。'
@@ -4446,7 +4409,7 @@ function showOnboardingDialog(forceShow, mode) {
             <div class="ai-onboarding-manual" id="ob-api-manual">
                 <label for="ob-apikey">API 密钥</label>
                 <input class="ai-modal-input" type="password" id="ob-apikey" autocomplete="off"
-                    placeholder="输入 5plus1API 密钥">
+                    placeholder="输入 SuperSpeed 密钥">
                 <a class="fp-embedded-text-link" id="ob-get-apikey" href="${markerAccountPortalUrl('/keys')}" target="_blank" rel="noopener noreferrer">获取 API 密钥</a>
             </div>
             <p id="ob-status" data-marker-status role="status"></p>
@@ -4454,7 +4417,7 @@ function showOnboardingDialog(forceShow, mode) {
         return `
             <p class="ai-onboarding-intro">登录后即可开通批改服务。</p>
             <div class="ai-onboarding-choices fp-embedded-action-choices">
-                <button type="button" class="ai-modal-btn-confirm" data-marker-login>登录五加一账号</button>
+                <button type="button" class="ai-modal-btn-confirm" data-marker-login>登录SuperSpeed账号</button>
                 <a class="fp-embedded-text-link" id="ob-api-choice" href="#ob-api-manual">或使用已有 API 密钥</a>
             </div>
             <p id="ob-status" data-marker-status role="status"></p>
@@ -4529,7 +4492,7 @@ function showOnboardingDialog(forceShow, mode) {
         let result;
         try {
             result = await verifyOfficialApiKey(account.apiKey, {
-                line: getOfficialApiLine(ProviderManager.getProvider('5plus1官方')),
+                line: getOfficialApiLine(ProviderManager.getProvider('SuperSpeed')),
                 signal: controller.signal,
                 onRetry: () => showProgress('正在重试当前线路…'),
                 onFallback: () => showProgress('正在测试另一条线路…'),
@@ -4720,7 +4683,7 @@ function showOnboardingDialog(forceShow, mode) {
                 return;
             }
             const input = overlay.querySelector('#ob-apikey');
-            input.value = manualKeyDraft ?? (ProviderManager.getProvider('5plus1官方')?.apiKey || '');
+            input.value = manualKeyDraft ?? (ProviderManager.getProvider('SuperSpeed')?.apiKey || '');
             input.focus();
             const keyLink = overlay.querySelector('#ob-get-apikey');
             keyLink.onclick = () => { keyLink.href = markerAccountPortalUrl('/keys'); };
@@ -4758,7 +4721,7 @@ function showOnboardingDialog(forceShow, mode) {
                 const controller = new AbortController();
                 _onboardingApiCheck = controller;
                 const result = await verifyOfficialApiKey(key, {
-                    line: getOfficialApiLine(ProviderManager.getProvider('5plus1官方')),
+                    line: getOfficialApiLine(ProviderManager.getProvider('SuperSpeed')),
                     signal: controller.signal,
                     onRetry: () => showStatus('正在重试当前线路…', 'progress'),
                     onFallback: () => showStatus('正在测试另一条线路…', 'progress'),
@@ -4785,7 +4748,7 @@ function showOnboardingDialog(forceShow, mode) {
                     showStatus('已连接服务，但验证未完成。请检查账户余额和模型权限后重试。', 'error');
                 } else {
                     showStatus(OFFICIAL_ROUTE_DELAY_MESSAGES[result.reason]
-                        || '暂时无法连接 5plus1API。请检查网络后重试，或稍后在设置中选择端点。', 'error');
+                        || '暂时无法连接 SuperSpeed。请检查网络后重试，或稍后在设置中选择端点。', 'error');
                 }
             };
         } else if (s.nameModeStep) {
@@ -4965,7 +4928,7 @@ function showInsufficientBalanceDialog(isOfficial) {
             <div class="ai-modal-body">
                 <p style="font-size:13px;color:#666;line-height:1.6;margin-bottom:16px;">
                     ${isOfficial
-                        ? '您的 5plus1 API 余额不足，无法继续批改。请前往充值页面完成充值。'
+                        ? '您的 SuperSpeed 余额不足，无法继续批改。请前往充值页面完成充值。'
                         : '您的 API 余额不足，请前往对应平台充值后再试。'
                     }
                 </p>

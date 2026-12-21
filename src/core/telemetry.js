@@ -1,6 +1,6 @@
 const GRADING_TELEMETRY_PATH = '/v1/telemetry/heartbeat';
-const GRADING_TELEMETRY_STORAGE = 'aimarker-telemetry-install-v1';
-const GRADING_TELEMETRY_PRESETS = 'aimarker-telemetry-presets-v1';
+const GRADING_TELEMETRY_STORAGE = 'superspeed-telemetry-install-v1';
+const GRADING_TELEMETRY_PRESETS = 'superspeed-telemetry-presets-v1';
 const GRADING_HEARTBEAT_INTERVAL = 20000;
 const telemetryUUIDPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const telemetryCredentialPattern = /(?:^|\/)(?:sk-[a-z0-9_-]+|mkc_[a-f0-9]{64}|eyj[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9_]+|xox[a-z]-[a-z0-9-]+)/i;
@@ -19,7 +19,7 @@ function telemetryQuestionNumber(value) {
 function telemetryModel(config) {
     const identity = gradingModelIdentity(config);
     if (!identity) return { provider: '', model: '' };
-    let provider = identity.provider === '5plus1API' ? identity.provider : 'custom';
+    let provider = identity.provider === 'SuperSpeed' ? identity.provider : 'custom';
     if (provider === 'custom' && config.endpoint) {
         try {
             const host = new URL(config.endpoint).hostname;

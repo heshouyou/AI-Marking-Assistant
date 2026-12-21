@@ -26,7 +26,7 @@ test('每个发布入口在构建和发布前运行回归与实际产物验证',
             assert.match(source, /ref: \$\{\{ env.CI_SOURCE_COMMIT \}\}/);
         }
         assert.match(source, /needs: build/);
-        assert.match(source, /image: aimarker-ci:/);
+        assert.match(source, /image: superspeed-ci:/);
     }
     const build = fs.readFileSync(path.join(__dirname, '../scripts/ci/build.cjs'), 'utf8');
     const gates = ["C.npm(['audit','--audit-level=low'])", "C.npm(['test'])", 'C.npm(args)',

@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const source = fs.readFileSync(path.join(__dirname, '../src/core/marker-account.js'), 'utf8');
-const origin = 'https://tools.aimarking.five-plus-one.com';
+const origin = 'http://localhost:3000';
 
 test('分享码、工具站链接和文件夹路径', () => {
     const { ctx } = bridge();
@@ -51,6 +51,7 @@ function bridge() {
     window.top = window;
     const ctx = { window, crypto: { getRandomValues: webcrypto.getRandomValues.bind(webcrypto) },
         location: { origin, pathname: '/', hash: '#presets' },
+        SCRIPT_CONFIG: { TOOLS_ORIGIN: origin, PLATFORM_ORIGIN: origin },
         PresetManager: { data: { list: { test: local }, active: 'test' } },
         GM_getValue: key => storage.get(key), GM_setValue: (key, value) => storage.set(key, value),
         GM_deleteValue: key => storage.delete(key), GM_openInTab: url => {ctx.location.hash = new URL(url).hash;},

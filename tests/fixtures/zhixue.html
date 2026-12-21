@@ -9,7 +9,7 @@ const storage={
  'ai-grading-show-onboarding':false,
  'ai-grading-presets':JSON.stringify({list:{Fixture:{question:'第31题',answer:'参考答案',rubric:'逐项给分',workflowId:'fixture',gradingMode:'unattended',
   scoring:{maxScore:10,roundStep:1,roundMethod:'round'},blankDetection:{enabled:false}}},active:'Fixture',bindings:{[location.pathname+'___第31题']:'Fixture',[location.pathname+'___第30题']:'Fixture'}}),
- 'ai-grading-providers-v2':JSON.stringify({providers:{'5plus1官方':{apiKey:'fixture'},Fixture:{endpoint:'https://ai.fixture.invalid/v1/chat/completions',apiKey:'fixture',models:{fixture:{}}}},activeProvider:'Fixture',activeModel:'fixture'}),
+ 'ai-grading-providers-v2':JSON.stringify({providers:{'SuperSpeed':{apiKey:'fixture'},Fixture:{endpoint:'https://ai.fixture.invalid/v1/chat/completions',apiKey:'fixture',models:{fixture:{}}}},activeProvider:'Fixture',activeModel:'fixture'}),
  'ai-grading-workflows':JSON.stringify({workflows:{Fixture:{id:'fixture',model:{provider:'Fixture',model:'fixture'},dualEval:null}},activeWorkflow:'fixture'})
 };
 const effects={requests:0,submits:0,aborts:0};

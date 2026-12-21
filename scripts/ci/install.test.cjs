@@ -2,7 +2,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {rewriteInstallation} = require('./install.cjs');
-const original = 'https://auto-update.aimarking.five-plus-one.com/ota/dev/prtest/187.user.js';
+const original = 'http://localhost:3000/ota/dev/prtest/187.user.js';
 const canonical = original.replace('/prtest/','/prtest/forgejo/');
 const manifest = {version:'0.0.187-prtest.1794737300781',channel:'prtest',downloadUrl:original,changelog:{unchanged:['original']}};
 function script(newline='\n') {

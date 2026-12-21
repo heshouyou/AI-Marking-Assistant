@@ -43,7 +43,7 @@ const PresetManager = {
         } else {
             // 首次使用（键不存在）：初始化默认并保存（语义不变）
             let defaultCfg = {
-                provider: '5plus1', endpoint: SCRIPT_CONFIG.DEFAULT_ENDPOINT, model: SCRIPT_CONFIG.DEFAULT_MODEL
+                provider: 'SuperSpeed', endpoint: SCRIPT_CONFIG.DEFAULT_ENDPOINT, model: SCRIPT_CONFIG.DEFAULT_MODEL
             };
             try {
                 const oldConfigStr = GM_getValue('ai-grading-config');
@@ -131,7 +131,7 @@ const PresetManager = {
         return changed;
     },
     _migrateProvider(list) {
-        const migration = { '5plus1': '5plus1官方', 'openai': 'OpenAI兼容' };
+        const migration = { 'SuperSpeed': 'SuperSpeed', 'openai': 'OpenAI兼容' };
         let changed = false;
         for (const cfg of Object.values(list)) {
             if (Object.hasOwn(migration, cfg.provider)) {

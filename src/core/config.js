@@ -1,38 +1,54 @@
 // ========== 全局配置 ==========
 // 所有常量从这里读取，构建脚本 (build.js) 也会从这里提取版本号
 
-// ========== 自建 API 后台 ==========
-// 本地调试默认指向本机 SuperSpeed 网关；买到域名后只改这一处（例如 https://api.example.com）。
-const AI_BACKEND_ORIGIN = 'http://localhost:3000';
-// 备用线路根地址，留空表示不使用独立备用线路
+// ========== 自建平台 SuperSpeed ==========
+// 本地调试默认全部指向本机后台；买到域名后只改下面这几行。
+/** 模型网关：批改、模型目录、线路目录 */
+const AI_BACKEND_ORIGIN = 'http://115.191.27.45';
+/** 备用线路根地址，留空表示不使用独立备用线路 */
 const AI_BACKEND_BACKUP_ORIGIN = '';
+/** 平台控制台：账号登录、密钥与余额 */
+const AI_PLATFORM_ORIGIN = 'http://115.191.27.45';
+/** 工具站：方案分享、评阅工具 */
+const AI_TOOLS_ORIGIN = 'http://115.191.27.45';
+/** 脚本更新分发（OTA） */
+const AI_UPDATE_ORIGIN = 'http://115.191.27.45';
+/** 仓库与文档 */
+const AI_REPO_URL = 'https://github.com/heshouyou/AI-Marking-Assistant';
+const AI_DOCS_URL = `${AI_REPO_URL}#readme`;
 
 const SCRIPT_CONFIG = {
     /** 当前脚本版本号，修改此处即可同步更新所有引用 */
     VERSION: '1.21.72.0',
 
+    /** 平台控制台 / 工具站 / 仓库地址 */
+    PLATFORM_ORIGIN: AI_PLATFORM_ORIGIN,
+    TOOLS_ORIGIN: AI_TOOLS_ORIGIN,
+    REPO_URL: AI_REPO_URL,
+    DOCS_URL: AI_DOCS_URL,
+
     /** 轻量级更新检查 UL（优先使用，~1KB）—— stable 渠道默认值 */
-    MANIFEST_URL: 'https://auto-update.aimarking.five-plus-one.com/ota/manifest.json',
+    MANIFEST_URL: `${AI_UPDATE_ORIGIN}/ota/manifest.json`,
 
     /** 远端原始脚本地址（降级使用 + 立即更新）—— stable 渠道默认值 */
-    UPDATE_CHECK_URL: 'https://auto-update.aimarking.five-plus-one.com/ota/ai_marker.user.js',
+    UPDATE_CHECK_URL: `${AI_UPDATE_ORIGIN}/ota/ai_marker.user.js`,
 
     /** 渠道定义 */
     CHANNELS: {
         stable: {
             label: '稳定版',
-            manifestUrl: 'https://auto-update.aimarking.five-plus-one.com/ota/manifest.json',
-            scriptUrl: 'https://auto-update.aimarking.five-plus-one.com/ota/ai_marker.user.js',
+            manifestUrl: `${AI_UPDATE_ORIGIN}/ota/manifest.json`,
+            scriptUrl: `${AI_UPDATE_ORIGIN}/ota/ai_marker.user.js`,
         },
         preview: {
             label: '预览版',
-            manifestUrl: 'https://auto-update.aimarking.five-plus-one.com/ota/preview/manifest.json',
-            scriptUrl: 'https://auto-update.aimarking.five-plus-one.com/ota/preview/ai_marker.user.js',
+            manifestUrl: `${AI_UPDATE_ORIGIN}/ota/preview/manifest.json`,
+            scriptUrl: `${AI_UPDATE_ORIGIN}/ota/preview/ai_marker.user.js`,
         },
         dev: {
             label: '开发版',
-            manifestUrl: 'https://auto-update.aimarking.five-plus-one.com/ota/dev/manifest.json',
-            scriptUrl: 'https://auto-update.aimarking.five-plus-one.com/ota/dev/ai_marker.user.js',
+            manifestUrl: `${AI_UPDATE_ORIGIN}/ota/dev/manifest.json`,
+            scriptUrl: `${AI_UPDATE_ORIGIN}/ota/dev/ai_marker.user.js`,
         },
     },
 
@@ -50,7 +66,7 @@ const SCRIPT_CONFIG = {
         .filter(Boolean).map(origin => new URL(origin).origin))],
 
     /** 默认模型 */
-    DEFAULT_MODEL: 'aimarker-fast',
+    DEFAULT_MODEL: 'superspeed-fast',
 
     /**
      * 版本更新日志（用于构建 manifest.json）
@@ -125,7 +141,7 @@ const SCRIPT_CONFIG = {
             '【修复】首次连接和设置中的线路检测会逐级延长等待时间，遇到服务繁忙或响应超时时自动重试。',
         ],
         '1.21.46': [
-            '【优化】已绑定五加一账号的老用户，升级后首次在「AI」设置查看余额时，请点击一次「重新连接」，获取长期凭证。之后可直接查看或刷新余额，也可在余额卡片充值或解除绑定。',
+            '【优化】已绑定SuperSpeed账号的老用户，升级后首次在「AI」设置查看余额时，请点击一次「重新连接」，获取长期凭证。之后可直接查看或刷新余额，也可在余额卡片充值或解除绑定。',
             '【新平台】支持从一教育单份与多人阅卷，可读取答卷和给分项，试改后逐份确认提交并继续批阅。',
             '【新平台】支持 Fuulea 阅卷，可读取当前题答卷、试改并确认评分。',
             '【新平台】支持辽宁名校联盟阅卷，可按原站评分档位填分，并在确认保存后继续批阅同一道题。',
@@ -321,7 +337,7 @@ const SCRIPT_CONFIG = {
         ],
         '1.21.35.2': [
             '【优化】连接批改服务时可进入独立的 API 密钥填写页，并打开密钥管理',
-            '【优化】新配置默认提供 5plus1 官方与 OpenAI 兼容供应商',
+            '【优化】新配置默认提供 SuperSpeed 官方与 OpenAI 兼容供应商',
         ],
         '1.21.35.1': [
             '【优化】简化账号连接和线路设置，线路测试遇到网络故障时自动重试一次',
@@ -330,7 +346,7 @@ const SCRIPT_CONFIG = {
             '【新功能】智学网作业支持读取整题满分与步长，并核对分数提交结果',
             '【实验性】智学网考试可在完成分配量后继续批阅本题，按需开启',
             '【优化】切题时可跳过配置引导，或关闭自动弹出',
-            '【优化】五加一账号登录后自动配置 API 密钥，可按需选择线路',
+            '【优化】SuperSpeed账号登录后自动配置 API 密钥，可按需选择线路',
             '【优化】诊断包记录批改过程和智学网换卷提示，带图评阅历史可分卷导出',
         ],
         '1.21.34.1': [
@@ -343,7 +359,7 @@ const SCRIPT_CONFIG = {
             '【修复】兼容百分智阅卷页面的评分解析和公式显示',
         ],
         '1.21.33.0': [
-            '【新功能】5plus1API 支持跟随云控默认端点，也可在设置中选择指定端点',
+            '【新功能】SuperSpeed 支持跟随云控默认端点，也可在设置中选择指定端点',
             '【新平台】支持百分智考试服务的普通键盘阅卷',
         ],
         '1.21.32.2': [
@@ -369,11 +385,11 @@ const SCRIPT_CONFIG = {
         ],
         '1.21.29': [
             '【新平台】支持学科网云阅卷，识别当前答卷，按题块填写得分，并核对保存与翻卷结果',
-            '【新功能】5plus1API 在首次验证和批改时遇到连接故障可尝试备用端点，支持云端线路更新与手动切换',
+            '【新功能】SuperSpeed 在首次验证和批改时遇到连接故障可尝试备用端点，支持云端线路更新与手动切换',
         ],
         '1.21.28.1': [
             '【新平台】支持学科网云阅卷，识别当前答卷，按题块填写得分，并核对保存与翻卷结果',
-            '【新功能】5plus1API 在首次验证和批改时遇到连接故障可尝试备用端点，支持云端线路更新与手动切换',
+            '【新功能】SuperSpeed 在首次验证和批改时遇到连接故障可尝试备用端点，支持云端线路更新与手动切换',
         ],
         '1.21.28': [
             '【新平台】支持百师联盟单题评阅，按平台步长填分并核对保存结果',
@@ -512,7 +528,7 @@ const SCRIPT_CONFIG = {
             '【修复】紧急热修复：华翰云适配器注册缺守卫劫持全部平台（好分数等平台识别错平台、批改不可用）——注册改 shouldInitialize 守卫并补全量回归测试（#324）',
         ],
         '1.21.17.1': [
-            '【新功能】5plus1官方内置模型新增 DeepSeek Flash',
+            '【新功能】SuperSpeed内置模型新增 DeepSeek Flash',
             '【优化】工作流模型下拉空态提示与「添加模型」目标供应商标注（自定义供应商选不到模型多为添加时选错了供应商）（#320）',
         ],
         '1.21.17': [
@@ -721,12 +737,12 @@ const SCRIPT_CONFIG = {
             '【新功能】新增思考链深度设置：支持 minimal/low/medium/high 四档推理深度，适配不同模型',
             '【新功能】新增用户引导：首次使用时分步引导配置 API 密钥、方案名称、批改模式和工作流',
             '【新功能】新增华翰云 (yunyuejuan.net) 阅卷平台适配',
-            '【新功能】新增多供应商管理：支持 5plus1官方、火山引擎、OpenAI 兼容等多种 API 服务商',
+            '【新功能】新增多供应商管理：支持 SuperSpeed、火山引擎、OpenAI 兼容等多种 API 服务商',
             '【优化】双评模式面板重构：结果→老师A独立区块→老师B独立区块→仲裁结果，提交弹窗/历史详情/HTML导出三处同步',
             '【优化】CSV 导出新增老师A/B评分依据、分数计算、仲裁分析等详细列',
             '【优化】编辑默认工作流时弹出确认对话框，用户工作流无需确认',
             '【优化】弹出编辑窗口时点击空白区域不再自动关闭（alert/confirm/prompt/workflow编辑均适用）',
-            '【优化】双评默认副模型改为 aimarker-fast + minimal（不思考），与主模型一致',
+            '【优化】双评默认副模型改为 superspeed-fast + minimal（不思考），与主模型一致',
             '【优化】工作流管理新增删除按钮：仅用户自建工作流可删除，默认工作流隐藏删除按钮',
             '【修复】编辑工作流后刷新不生效：迁移逻辑改为仅版本升级时重置内置工作流',
             '【修复】新建工作流时模型下拉为空：增加 provider 有效性回退，新建后自动弹出编辑窗口',

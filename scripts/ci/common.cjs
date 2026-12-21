@@ -10,7 +10,7 @@ function context(env = process.env, event) {
   const value = key => env['FORGEJO_' + key] || env['GITHUB_' + key] || '';
   event ??= JSON.parse(fs.readFileSync(value('EVENT_PATH'), 'utf8'));
   const repository = value('REPOSITORY');
-  invariant(/^[\w.-]+\/AI-Marker-Suite(?:-Docs)?$/.test(repository), 'Unexpected repository');
+  invariant(/^[\w.-]+\/AI-Marking-Assistant(?:-Docs)?$/.test(repository), 'Unexpected repository');
   return {event, repository, name: repository.split('/')[1], eventName: value('EVENT_NAME'),
     ref: value('REF'), sha: value('SHA'), server: value('SERVER_URL'),
     api: value('API_URL'), run: value('RUN_ID')};
@@ -20,7 +20,7 @@ function targetFor(ctx) {
   if (ctx.eventName === 'pull_request') {
     const pr = ctx.event.pull_request;
     invariant(pr && ['dev','preview','stable','docs-dev','main'].includes(pr.base.ref), 'Unexpected PR base');
-    if (ctx.name === 'AI-Marker-Suite-Docs') return 'docs';
+    if (ctx.name === 'AI-Marking-Assistant-Docs') return 'docs';
     if (pr.base.ref === 'dev') {
       invariant(Number.isSafeInteger(Number(pr.number ?? ctx.event.number)) && Number(pr.number ?? ctx.event.number) > 0, 'Invalid PR number');
       return 'pr-' + (pr.number ?? ctx.event.number);
@@ -28,7 +28,7 @@ function targetFor(ctx) {
     return pr.base.ref;
   }
   const branch = ctx.ref.replace(/^refs\/heads\//, '');
-  return ctx.name === 'AI-Marker-Suite-Docs' ? 'docs' : (['dev','preview','stable'].includes(branch) ? branch : 'dev');
+  return ctx.name === 'AI-Marking-Assistant-Docs' ? 'docs' : (['dev','preview','stable'].includes(branch) ? branch : 'dev');
 }
 function trustedBranch(ctx, target) {
   return ['push','workflow_dispatch'].includes(ctx.eventName) &&

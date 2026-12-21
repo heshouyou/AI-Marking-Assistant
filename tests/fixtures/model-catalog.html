@@ -7,15 +7,15 @@ let balanceResponse = { balance: 12.34, unit: "CNY", username: "private-fixture-
 let availableModels, accessCalls = 0;
 const row = (id,name,multiplier,summary)=>({id,name,multiplier,multiplierLabel:multiplier+'x',family:name,summary,enabled:true,vision:true});
 let directory = {
-  revision:4,defaultModelId:'aimarker-fast',multiplierNote:'以等量输入与输出的标准费率估算，实际费用由用量和缓存决定。',
-  recommendations:{normal:'aimarker-fast',trial:'aimarker-fast',unattended:'aimarker-fast',dualPrimary:'aimarker-fast',dualSecondary:'aimarker-fast',dualArbitration:'aimarker-pro'},
-  workflowTypes:{single:{recommended:true,primary:'aimarker-fast'},
-    dual:{recommended:true,primary:'aimarker-fast',secondary:'aimarker-fast',arbitration:'aimarker-pro'}},
-  workflows:{fast:{recommended:true,primary:'aimarker-fast'},normal:{recommended:false,primary:'aimarker-pro'},
-    dual:{recommended:true,primary:'aimarker-fast',secondary:'aimarker-fast',arbitration:'aimarker-pro'}},
+  revision:4,defaultModelId:'superspeed-fast',multiplierNote:'以等量输入与输出的标准费率估算，实际费用由用量和缓存决定。',
+  recommendations:{normal:'superspeed-fast',trial:'superspeed-fast',unattended:'superspeed-fast',dualPrimary:'superspeed-fast',dualSecondary:'superspeed-fast',dualArbitration:'superspeed-pro'},
+  workflowTypes:{single:{recommended:true,primary:'superspeed-fast'},
+    dual:{recommended:true,primary:'superspeed-fast',secondary:'superspeed-fast',arbitration:'superspeed-pro'}},
+  workflows:{fast:{recommended:true,primary:'superspeed-fast'},normal:{recommended:false,primary:'superspeed-pro'},
+    dual:{recommended:true,primary:'superspeed-fast',secondary:'superspeed-fast',arbitration:'superspeed-pro'}},
   models:[
-    row('aimarker-fast','阅卷极速版',1,'适合大多数日常阅卷题型。'),
-    row('aimarker-pro','阅卷进阶版',5.73,'适合评分标准较复杂的题目。'),
+    row('superspeed-fast','阅卷极速版',1,'适合大多数日常阅卷题型。'),
+    row('superspeed-pro','阅卷进阶版',5.73,'适合评分标准较复杂的题目。'),
     row('deepseek-flash','DeepSeek Flash',1.33,'适合需要结合图表与文字判断的题目。'),
     row('mimo-v2.6-flash','小米 MiMo Flash',0.4,'适合默写、填空等批量阅卷。'),
     row('mimo-v2.6-pro','小米 MiMo Pro',1.2,'适合需要综合文字和图形的复杂题。'),
@@ -44,7 +44,7 @@ window.GM_xmlhttpRequest=options=>{
       walletCalls.push({url:options.url,auth:options.headers.Authorization,method:options.method,data:options.data});
       return options.onload({status:walletStatus,responseText:JSON.stringify(balanceResponse)});
     }
-    if(options.url==='https://tools.aimarking.five-plus-one.com/v1/portal/connection') {
+    if(options.url==='http://localhost:3000/v1/portal/connection') {
       if(options.headers.Authorization!=='Bearer '+connectionToken) return options.onerror?.();
       return options.onload({status:200,responseText:JSON.stringify({accountId:7,username:'fixture-user',displayName:'测试账号'})});
     }
@@ -93,7 +93,7 @@ window.GM_xmlhttpRequest=options=>{
  const nav=page=>document.querySelector('.settings-nav-item[data-page='+page+']').click();
  try {
    window.dockFloatingButtons=()=>{};window.undockFloatingButtons=()=>{};
-   ProviderManager.getProvider('5plus1官方').apiKey=syntheticKey;
+   ProviderManager.getProvider('SuperSpeed').apiKey=syntheticKey;
    renderChangelog=()=>{};
    injectMarkdownStyles();
    createSettingsPanel({deferOpen:true});
@@ -103,7 +103,7 @@ window.GM_xmlhttpRequest=options=>{
    await until(()=>get(grading,'mimo-v2.6-flash'),'在线模型未显示');
    const toggle = grading.querySelector('.quick-model-toggle');
    assert(toggle.getAttribute('aria-expanded')==='false' && toggle.textContent.includes('单评 · 阅卷极速版 1x') &&
-       !get(grading,'aimarker-fast').offsetHeight,'批改页默认折叠，在标题显示已选模型和倍率');
+       !get(grading,'superspeed-fast').offsetHeight,'批改页默认折叠，在标题显示已选模型和倍率');
    assert(id('answer-preview').getBoundingClientRect().top < innerHeight &&
        id('rubric-preview').getBoundingClientRect().top < innerHeight, '折叠时参考答案和评分标准保留在首屏');
    const hostTheme = document.createElement('style');
@@ -152,12 +152,12 @@ window.GM_xmlhttpRequest=options=>{
    assert(badgeStyle('single').backgroundColor === 'rgba(255, 255, 255, 0.18)' &&
        badgeStyle('single').color === 'rgb(231, 239, 250)' && badgeStyle('dual').backgroundColor === 'rgb(226, 239, 255)',
        '深色选中态使用半透明浅色推荐标记');
-   assert(selected(get(grading,'aimarker-fast')) && get(grading,'aimarker-fast').textContent.includes('1x') &&
+   assert(selected(get(grading,'superspeed-fast')) && get(grading,'superspeed-fast').textContent.includes('1x') &&
        !grading.querySelector('.quick-model-roles'),'单评仅显示单模型，选中极速版');
    id('mode-trial').click();
-   assert(get(grading,'aimarker-fast').textContent.includes('推荐'),'试改模式也推荐极速版');
+   assert(get(grading,'superspeed-fast').textContent.includes('推荐'),'试改模式也推荐极速版');
    id('mode-unattended').click();
-   assert(get(grading,'aimarker-fast').textContent.includes('推荐'),'无人模式仍推荐极速版');
+   assert(get(grading,'superspeed-fast').textContent.includes('推荐'),'无人模式仍推荐极速版');
    await capture('single-model-recommendation');
    assert(getComputedStyle(grading).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(grading).colorScheme.includes('light'),'系统深色时保持浅色');
    assert(get(grading,'mimo-v2.6-flash').offsetHeight>=44 && !get(grading,'mimo-v2.6-flash').hasAttribute('title'),'模式操作支持触屏与共享提示');
@@ -185,13 +185,13 @@ window.GM_xmlhttpRequest=options=>{
    PresetManager.save();
    fillFormFromActivePreset();
    assert(id('workflow-select').value==='normal' && selected(workflow(ai,'single')) &&
-       selected(get(grading,'aimarker-pro')) && get(grading,'aimarker-fast').textContent.includes('推荐') &&
-       PresetManager.getGradingWorkflow().model.model==='aimarker-pro' && !grading.querySelector('.quick-model-roles'),
+       selected(get(grading,'superspeed-pro')) && get(grading,'superspeed-fast').textContent.includes('推荐') &&
+       PresetManager.getGradingWorkflow().model.model==='superspeed-pro' && !grading.querySelector('.quick-model-roles'),
        '原普通方案显示为单评，保留进阶版，极速版仍标为推荐');
    await capture('single-preserves-legacy-normal');
    id('workflow-select').value='dual';id('workflow-select').dispatchEvent(new Event('change'));
    workflow(grading,'single').click();
-   assert(id('workflow-select').value==='normal' && PresetManager.getGradingWorkflow().model.model==='aimarker-pro',
+   assert(id('workflow-select').value==='normal' && PresetManager.getGradingWorkflow().model.model==='superspeed-pro',
        '从双评切回单评继续使用原方案模型');
    PresetManager.data.active = originalPreset;
    fillFormFromActivePreset();
@@ -214,29 +214,29 @@ window.GM_xmlhttpRequest=options=>{
    customChoice.focus();
    customChoice.click();
    assert(id('workflow-select').value==='custom-composition' && !grading.querySelector('.quick-model-roles') &&
-       get(grading,'aimarker-fast').textContent.includes('推荐') &&
+       get(grading,'superspeed-fast').textContent.includes('推荐') &&
        document.activeElement === workflow(grading,'custom:custom-composition'),
        '自定义工作流支持键盘操作并保留焦点，同时采用云控推荐');
    workflow(grading,'custom:custom-composition').blur();
    const dual = WorkflowManager.getWorkflow('dual');
    workflow(grading,'dual').click();
-   assert(id('workflow-select').value==='dual' && selected(workflow(ai,'dual')) && selected(get(grading,'aimarker-fast')),
+   assert(id('workflow-select').value==='dual' && selected(workflow(ai,'dual')) && selected(get(grading,'superspeed-fast')),
        '双评与 AI 页联动，并默认选中推荐的极速版主模型');
    assert(workflow(ai,'custom:custom-composition').parentElement === workflow(ai,'dual').parentElement &&
        badgeStyle('dual').backgroundColor === 'rgba(255, 255, 255, 0.18)',
        'AI 页与批改页使用同一个工作流分段布局，双评选中徽章同步变色');
    await until(()=>grading.querySelector('[data-quick-model-focus=secondary]'),'双评副模型入口未显示');
-   assert(get(grading,'aimarker-fast').textContent.includes('推荐'),'双评主模型推荐极速版');
+   assert(get(grading,'superspeed-fast').textContent.includes('推荐'),'双评主模型推荐极速版');
    await capture('dual-primary-recommendation');
    get(grading,'mimo-v2.6-flash').click();
    grading.querySelector('[data-quick-model-focus=secondary]').click();
-   assert(selected(get(grading,'aimarker-fast')) && get(grading,'aimarker-fast').textContent.includes('推荐'),'双评副模型默认选中极速版');
+   assert(selected(get(grading,'superspeed-fast')) && get(grading,'superspeed-fast').textContent.includes('推荐'),'双评副模型默认选中极速版');
    await capture('dual-secondary-recommendation');
    get(grading,'qwen3.8-max').click();
    assert(PresetManager.getGradingWorkflow().dualEval.secondary.model==='qwen3.8-max'&&PresetManager.getGradingWorkflow().model.model==='mimo-v2.6-flash','主副模型分别选择');
    assert(JSON.stringify(PresetManager.getGradingWorkflow().dualEval.arbitration)===JSON.stringify(dual.dualEval.arbitration),'更改主副模型时保留原仲裁模型');
    grading.querySelector('[data-quick-model-focus=arbitration]').click();
-   assert(get(grading,'aimarker-pro').textContent.includes('推荐'),'仲裁角色有独立推荐');
+   assert(get(grading,'superspeed-pro').textContent.includes('推荐'),'仲裁角色有独立推荐');
    await capture('dual-arbitration-recommendation');
    get(grading,'mimo-v2.6-pro').click();
    assert(PresetManager.getGradingWorkflow().dualEval.arbitration.model==='mimo-v2.6-pro'&&PresetManager.getGradingWorkflow().dualEval.secondary.model==='qwen3.8-max','仲裁模型可单独选择');
@@ -253,13 +253,13 @@ window.GM_xmlhttpRequest=options=>{
    officialModelCheckedAt=null;await refreshOfficialModelCatalog();renderWorkflowInfo();
    assert(!get(grading,'qwen3.8-max')&&get(grading,'deepseek-flash').getAttribute('aria-pressed')==='true'&&grading.textContent.includes('已自动切换'),'下架副模型时同步回退并提示');
    assert(PresetManager.getGradingWorkflow().dualEval.secondary.model==='deepseek-flash','下架后运行配置使用当前推荐');
-   availableModels=['aimarker-fast','aimarker-pro'];
+   availableModels=['superspeed-fast','superspeed-pro'];
    officialModelAccess.checkedAt=0;
    await refreshOfficialModelAccess();renderWorkflowInfo();
    assert(!get(grading,'qwen3.8-flash') && !get(grading,'deepseek-flash') &&
-       selected(get(grading,'aimarker-fast')) && grading.textContent.includes('当前令牌无权使用原选模型'),
+       selected(get(grading,'superspeed-fast')) && grading.textContent.includes('当前令牌无权使用原选模型'),
        '账号只显示当前令牌可用的模型，受限模型回到可用的推荐');
-   assert(accessCalls===2 && PresetManager.getGradingWorkflow().dualEval.secondary.model==='aimarker-fast',
+   assert(accessCalls===2 && PresetManager.getGradingWorkflow().dualEval.secondary.model==='superspeed-fast',
        '令牌权限缓存与运行配置使用同一份模型范围');
    nav('ai');
    await until(()=>id('marker-wallet').querySelector('[data-marker-wallet-value]').textContent.includes('12.34'),'未显示官方余额');
@@ -273,7 +273,7 @@ window.GM_xmlhttpRequest=options=>{
    id('marker-wallet').scrollIntoView({block:'start'});
    const walletBounds=id('marker-wallet').getBoundingClientRect();
    assert(walletBounds.top>=0 && walletBounds.bottom<=innerHeight &&
-     id('marker-wallet').textContent.includes('5plus1API 余额'),'余额卡含服务名称，完整显示在可视区');
+     id('marker-wallet').textContent.includes('SuperSpeed 余额'),'余额卡含服务名称，完整显示在可视区');
    await capture('ai-quick-models-and-wallet');
    walletStatus=502;id('marker-wallet').querySelector('[data-marker-wallet-refresh]').click();
    await until(()=>id('marker-wallet').querySelector('[data-marker-wallet-value]').textContent.includes('稍后刷新'),'异常未温和降级');
@@ -281,7 +281,7 @@ window.GM_xmlhttpRequest=options=>{
    id('ai-provider').value='OpenAI兼容';id('ai-provider').dispatchEvent(new Event('change'));
    await wait();
    assert(id('marker-wallet').hidden&&walletCalls.length===officialCount,'第三方不展示也不查询官方余额');
-   id('ai-provider').value='5plus1官方';id('ai-provider').dispatchEvent(new Event('change'));
+   id('ai-provider').value='SuperSpeed';id('ai-provider').dispatchEvent(new Event('change'));
    const panel=id('ai-grading-settings');
    const notifyAccount=()=>panel.dispatchEvent(new Event('marker-account-refresh'));
    const account={accountId:7,apiKey:syntheticKey,uploadToken:'',expiresAt:0};
@@ -308,7 +308,7 @@ window.GM_xmlhttpRequest=options=>{
    await until(()=>id(gradingWallet).querySelector('[data-marker-wallet-value]').textContent.includes('0.00'),'重连后未重新读取余额');
    assert(accountCalls.filter(call=>call.path.endsWith('/script-flows')).every(call=>call.expectedAccountId===7) &&
        action('marker-wallet','reconnect').hidden && !action('marker-wallet','disconnect').hidden &&
-       messages.includes('五加一账号已重新连接'),'同账号完成重连，两个入口同步更新');
+       messages.includes('SuperSpeed账号已重新连接'),'同账号完成重连，两个入口同步更新');
    nav('ai');
    const linked=id('official-account-field').querySelector('[data-marker-linked]');
    await until(()=>!linked.hidden && linked.textContent==='测试账号','AI 设置显示工具站账号资料');
@@ -332,7 +332,7 @@ window.GM_xmlhttpRequest=options=>{
    document.querySelector('.ai-modal-overlay .ai-modal-btn-confirm').click();
    await until(()=>!markerManagedAccount() && id('official-account-field').querySelector('[data-marker-linked]').hidden,'余额卡解绑未同步 AI 页');
    assert(action(gradingWallet,'disconnect').hidden && action(gradingWallet,'reconnect').hidden &&
-       messages.includes('已解除五加一账号绑定'),'解绑后两页恢复手填密钥操作并显示回执');
+       messages.includes('已解除SuperSpeed账号绑定'),'解绑后两页恢复手填密钥操作并显示回执');
    GM_setValue(MARKER_ACCOUNT_KEY,account);
    notifyAccount();
    id('official-account-field').querySelector('[data-marker-disconnect]').click();
