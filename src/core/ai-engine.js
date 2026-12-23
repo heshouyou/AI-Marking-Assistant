@@ -1284,7 +1284,8 @@ function callAIOnce(prompt, base64DataArray, config, onStreamUpdate, extraImages
         const requestBody = {
             model: config.model,
             messages: [{ role: "user", content: messageContent }],
-            stream: true
+            // Quick Tunnel 不支持 SSE，临时地址下使用完整 JSON 响应。
+            stream: !String(config.endpoint).includes('.trycloudflare.com')
         };
         if (maxCompletionTokens !== null) requestBody.max_completion_tokens = maxCompletionTokens;
         else if (maxTokens !== null) requestBody.max_tokens = maxTokens;

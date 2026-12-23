@@ -4,22 +4,22 @@
 // ========== 自建平台 SuperSpeed ==========
 // 本地调试默认全部指向本机后台；买到域名后只改下面这几行。
 /** 模型网关：批改、模型目录、线路目录 */
-const AI_BACKEND_ORIGIN = 'http://115.191.27.45';
+const AI_BACKEND_ORIGIN = 'https://temp.superspeed.asia';
 /** 备用线路根地址，留空表示不使用独立备用线路 */
 const AI_BACKEND_BACKUP_ORIGIN = '';
 /** 平台控制台：账号登录、密钥与余额 */
-const AI_PLATFORM_ORIGIN = 'http://115.191.27.45';
+const AI_PLATFORM_ORIGIN = 'https://temp.superspeed.asia';
 /** 工具站：方案分享、评阅工具 */
-const AI_TOOLS_ORIGIN = 'http://115.191.27.45';
+const AI_TOOLS_ORIGIN = 'https://temp.superspeed.asia';
 /** 脚本更新分发（OTA） */
-const AI_UPDATE_ORIGIN = 'http://115.191.27.45';
+const AI_UPDATE_ORIGIN = 'https://temp.superspeed.asia';
 /** 仓库与文档 */
 const AI_REPO_URL = 'https://github.com/heshouyou/AI-Marking-Assistant';
 const AI_DOCS_URL = `${AI_REPO_URL}#readme`;
 
 const SCRIPT_CONFIG = {
     /** 当前脚本版本号，修改此处即可同步更新所有引用 */
-    VERSION: '1.21.72.0',
+    VERSION: '1.21.73.0',
 
     /** 平台控制台 / 工具站 / 仓库地址 */
     PLATFORM_ORIGIN: AI_PLATFORM_ORIGIN,
@@ -73,6 +73,9 @@ const SCRIPT_CONFIG = {
      * 运行时从远端 manifest.json 加载，此处作为构建时的数据源
      */
     CHANGELOG: {
+        '1.21.73': [
+            '【调整】统一品牌为「智能批改小帮手」，服务入口切换为 HTTPS。'
+        ],
         '1.21.72': [
             '【修复】启鸣达人在「批量批改」中切回每页 1 份后不再误报提示，单份评阅与批量批改均可正常启动。'
         ],

@@ -36,8 +36,8 @@ const DIST_DIR = path.join(__dirname, 'dist');
 const NODE_MODULES_DIR = path.join(__dirname, 'node_modules');
 
 // 自建平台地址（与 src/core/config.js 的 AI_*_ORIGIN 保持一致，改用域名时两处同步）
-const SERVICE_ORIGIN = 'http://115.191.27.45';
-const SERVICE_HOSTS = ['115.191.27.45'];
+const SERVICE_ORIGIN = 'https://temp.superspeed.asia';
+const SERVICE_HOSTS = ['temp.superspeed.asia'];
 
 // 外部库（内联打包，按依赖顺序）
 const VENDOR_LIBS = [
@@ -220,10 +220,10 @@ const BUILD_CONFIGS = [
             'adapters/jsedutech/adapter.js',
         ],
         header: {
-            name: 'SuperSpeed 批改助手',
+            name: '智能批改小帮手',
             namespace: 'https://github.com/heshouyou/AI-Marking-Assistant',
             description: 'AI自动批改助手，支持智学网、数字校本平台、七天网络、好分数、五岳阅卷、阅小二、华翰云、光大阅卷、云阅卷、新教育、鑫考、鑫考(内网)、鑫考校园、鑫考云、启望阅卷、润建、54学霸、九科星、慧阅卷、乐华阅卷、慧学星、粤教翔云、云阅卷(好分数)、科耘、威科姆、C30、AMEQP、海云智评、九五优评、上进教育、南昊、酷鱼、A佳教育、云阅卷(开州)、正确阅卷、精斗云、小帆智能阅卷、睿芽、恒佳、悦卷通、云阅卷(华翰云)、懂你系统、学科网 e卷通、学科网云阅卷、启光优测、诊学网、焦作精准教学、东台智慧测评、浙江省 Z20 联盟、文通云、园丁邦云阅卷、小闲 AI 网上阅卷、丽升阅卷、天喻慧学（含惠州）、优分优学、小乐优阅、爱探究、享尚学、韬普教育云阅卷、百师联盟、爱多分、百分智考试服务、辽宁名校联盟阅卷服务平台、金太阳考试服务云平台、教学质量监测管理系统、云痕大数据、会课阅卷、小步智堂、云教智学、Fuulea 阅卷、从一教育、启鸣达人、浩恒教育云阅卷等平台。识别手写答案、按标准评分，支持双评仲裁、分小题评分与评阅历史导出。',
-            author: 'SuperSpeed',
+            author: '智能批改小帮手',
             match: [
                 '*://localhost/*',
                 '*://127.0.0.1/*',
