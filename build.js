@@ -36,8 +36,8 @@ const DIST_DIR = path.join(__dirname, 'dist');
 const NODE_MODULES_DIR = path.join(__dirname, 'node_modules');
 
 // 自建平台地址（与 src/core/config.js 的 AI_*_ORIGIN 保持一致，改用域名时两处同步）
-const SERVICE_ORIGIN = 'https://temp.superspeed.asia';
-const SERVICE_HOSTS = ['temp.superspeed.asia'];
+const SERVICE_ORIGIN = 'https://superspeed.asia';
+const SERVICE_HOSTS = ['superspeed.asia'];
 
 // 外部库（内联打包，按依赖顺序）
 const VENDOR_LIBS = [

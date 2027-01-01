@@ -4,15 +4,15 @@
 // ========== 自建平台 SuperSpeed ==========
 // 本地调试默认全部指向本机后台；买到域名后只改下面这几行。
 /** 模型网关：批改、模型目录、线路目录 */
-const AI_BACKEND_ORIGIN = 'https://temp.superspeed.asia';
+const AI_BACKEND_ORIGIN = 'https://superspeed.asia';
 /** 备用线路根地址，留空表示不使用独立备用线路 */
 const AI_BACKEND_BACKUP_ORIGIN = '';
 /** 平台控制台：账号登录、密钥与余额 */
-const AI_PLATFORM_ORIGIN = 'https://temp.superspeed.asia';
+const AI_PLATFORM_ORIGIN = 'https://superspeed.asia';
 /** 工具站：方案分享、评阅工具 */
-const AI_TOOLS_ORIGIN = 'https://temp.superspeed.asia';
+const AI_TOOLS_ORIGIN = 'https://superspeed.asia';
 /** 脚本更新分发（OTA） */
-const AI_UPDATE_ORIGIN = 'https://temp.superspeed.asia';
+const AI_UPDATE_ORIGIN = 'https://superspeed.asia';
 /** 仓库与文档 */
 const AI_REPO_URL = 'https://github.com/heshouyou/AI-Marking-Assistant';
 const AI_DOCS_URL = `${AI_REPO_URL}#readme`;
