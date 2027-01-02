@@ -13,8 +13,8 @@ function isTrustedOfficialEndpoint(endpoint) {
 
 const builtInOfficialEndpoints = [
     { id: 'primary', name: '主端点', endpoint: SCRIPT_CONFIG.DEFAULT_ENDPOINT },
-    ...(SCRIPT_CONFIG.SHANGHAI_ENDPOINT && SCRIPT_CONFIG.SHANGHAI_ENDPOINT !== SCRIPT_CONFIG.DEFAULT_ENDPOINT
-        ? [{ id: 'backup', name: '备用端点', endpoint: SCRIPT_CONFIG.SHANGHAI_ENDPOINT }]
+    ...(SCRIPT_CONFIG.BACKUP_ENDPOINT && SCRIPT_CONFIG.BACKUP_ENDPOINT !== SCRIPT_CONFIG.DEFAULT_ENDPOINT
+        ? [{ id: 'backup', name: '备用端点', endpoint: SCRIPT_CONFIG.BACKUP_ENDPOINT }]
         : []),
 ];
 const builtInOfficialRoutes = {
@@ -24,8 +24,7 @@ const builtInOfficialRoutes = {
     endpoints: builtInOfficialEndpoints,
 };
 let officialApiRoutes = builtInOfficialRoutes;
-let officialApiRoutesFromLegacyCache = false;
-const officialApiRoutesStorageKey = 'ai-marker-official-api-routes-v3';
+const officialApiRoutesStorageKey = 'superspeed-official-api-routes-v3';
 let officialApiRoutingRequest = null;
 let officialApiRoutingChecked = 0;
 let officialApiFallback = null;
@@ -41,23 +40,10 @@ function markOfficialRouteUnavailable(cooldowns, line) {
     if (cooldowns === officialRouteCooldowns && officialApiFallback?.line === line.id) officialApiFallback = null;
 }
 
-function applyOfficialApiRoutes(value, fromLegacyCache = false) {
+function applyOfficialApiRoutes(value) {
     const { revision, official } = value || {};
-    if (!Number.isSafeInteger(revision) || revision < officialApiRoutes.revision || !official) return false;
-    const upgradesLegacyCache = officialApiRoutesFromLegacyCache && !fromLegacyCache && Array.isArray(official.endpoints);
-    if (revision === officialApiRoutes.revision && !upgradesLegacyCache) return false;
-    let { endpoints, defaultEndpointId, fallbackEndpointId } = official;
-    if (endpoints === undefined) {
-        // 旧缓存只保留了主端点与备用端点，其余线路已随自建后台收敛
-        const legacyUrls = [official.endpoint, official.backupEndpoint];
-        const primary = builtInOfficialEndpoints[0];
-        const backup = builtInOfficialEndpoints.find(entry => entry.id === 'backup');
-        if (!legacyUrls[0] || legacyUrls[0] !== primary.endpoint) return false;
-        if (legacyUrls[1] !== undefined && (!backup || legacyUrls[1] !== backup.endpoint)) return false;
-        endpoints = legacyUrls[1] === undefined ? [{ ...primary }] : [{ ...primary }, { ...backup }];
-        defaultEndpointId = 'primary';
-        fallbackEndpointId = legacyUrls[1] === undefined ? undefined : 'backup';
-    }
+    if (!Number.isSafeInteger(revision) || revision <= officialApiRoutes.revision || !official) return false;
+    const { endpoints, defaultEndpointId, fallbackEndpointId } = official;
     if (!Array.isArray(endpoints) || !endpoints.length || endpoints.length > 24) return false;
     const ids = new Set();
     const addresses = new Set();
@@ -73,7 +59,6 @@ function applyOfficialApiRoutes(value, fromLegacyCache = false) {
     }
     if (!ids.has(defaultEndpointId) || (fallbackEndpointId !== undefined && !ids.has(fallbackEndpointId))) return false;
     officialApiRoutes = { revision, defaultEndpointId, fallbackEndpointId, endpoints: validated };
-    officialApiRoutesFromLegacyCache = fromLegacyCache && !Array.isArray(official.endpoints);
     resetOfficialRouteHealth();
     return true;
 }
@@ -85,8 +70,6 @@ function refreshOfficialApiRoutes() {
     officialApiRoutingChecked = Date.now();
     try {
         applyOfficialApiRoutes(GM_getValue(officialApiRoutesStorageKey));
-        if (!officialApiRoutes.revision) applyOfficialApiRoutes(GM_getValue('ai-marker-official-api-routes-v2'), true);
-        if (!officialApiRoutes.revision) applyOfficialApiRoutes(GM_getValue('ai-marker-official-api-routes'), true);
     } catch (_) { /* 内置线路可用。 */ }
     officialApiRoutingRequest = requestPublicConfiguration(url, 8192).then(value => {
         if (applyOfficialApiRoutes(value)) {
@@ -136,7 +119,7 @@ function requestPublicConfiguration(url, maxSize, timeout = 3000) {
 }
 
 const MODEL_RECOMMENDATION_KEYS = ['normal', 'trial', 'unattended', 'dualPrimary', 'dualSecondary', 'dualArbitration'];
-const OFFICIAL_MODEL_CACHE = 'ai-marker-official-model-catalog-v1';
+const OFFICIAL_MODEL_CACHE = 'superspeed-official-model-catalog-v1';
 let officialModelCatalog = {
     revision: 0, defaultModelId: 'superspeed-fast', recommendations: {},
     models: [{ id: 'superspeed-fast', name: 'superspeed-fast', vision: true, enabled: true, multiplier: 1, multiplierLabel: '1x' }]
@@ -482,6 +465,47 @@ function isProviderDataValid(data) {
         (provider.models === undefined || record(provider.models)));
 }
 
+// 模型配置是对外导入/分享的数据：统一约束 id/label/tags 的类型、长度和不可见字符。
+// 渲染层同时只使用 DOM textContent，不使用 innerHTML/内联事件，避免历史脏数据执行脚本。
+const MARKER_MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/@+\-]{0,127}$/;
+const MARKER_MODEL_LABEL_LIMIT = 80;
+const MARKER_MODEL_TAG_LIMIT = 24;
+const MARKER_MODEL_TAG_COUNT = 8;
+
+function markerModelText(value) {
+    if (value == null) return '';
+    if (typeof value !== 'string') return null;
+    return value
+        .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '')
+        .replace(/[<>]/g, '')
+        .trim();
+}
+
+function markerModelIdValid(id) {
+    return typeof id === 'string' && MARKER_MODEL_ID_PATTERN.test(id);
+}
+
+function markerModelInfoSanitize(id, info) {
+    if (!markerModelIdValid(id)) throw new Error('模型 ID 格式不正确');
+    if (!info || typeof info !== 'object' || Array.isArray(info)) throw new Error('模型配置格式不正确');
+    if (info.label !== undefined && info.label !== null && typeof info.label !== 'string') throw new Error('模型标签格式不正确');
+    if (info.tags !== undefined && (!Array.isArray(info.tags) || info.tags.some(tag => typeof tag !== 'string'))) {
+        throw new Error('模型标签格式不正确');
+    }
+    const label = info.label == null ? id : markerModelText(info.label);
+    if (label === null) throw new Error('模型标签格式不正确');
+    const tags = [];
+    const seen = new Set();
+    for (const rawTag of info.tags || []) {
+        if (tags.length >= MARKER_MODEL_TAG_COUNT) break;
+        const tag = markerModelText(rawTag);
+        if (!tag) continue;
+        const clipped = tag.slice(0, MARKER_MODEL_TAG_LIMIT);
+        if (!seen.has(clipped)) { seen.add(clipped); tags.push(clipped); }
+    }
+    return { ...info, label: (label || id).slice(0, MARKER_MODEL_LABEL_LIMIT), tags };
+}
+
 function isWorkflowDataValid(data) {
     const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
     return record(data?.workflows) && Object.values(data.workflows).every(record);
@@ -776,7 +800,13 @@ const ProviderManager = {
     addModel(providerName, modelId, label, tags) {
         const provider = this.data.providers[providerName];
         if (!provider) return false;
-        provider.models[modelId] = { label: label || modelId, tags: tags || [] };
+        const id = typeof modelId === 'string' ? modelId.trim() : '';
+        if (!markerModelIdValid(id)) return false;
+        let info;
+        try {
+            info = markerModelInfoSanitize(id, { label: label == null || label === '' ? id : label, tags: tags ?? [] });
+        } catch (_) { return false; }
+        provider.models[id] = info;
         return this.save();
     },
     // 删除模型
@@ -1211,7 +1241,8 @@ function aiHttpErrorMessage(status, billingLimit, modelError) {
 }
 
 function aiHttpModelError(status, code, detail) {
-    if (status === 403 && (code === 'model_access_denied' || /令牌无权访问模型|token.*(?:not allowed|no access).*model/i.test(detail))) {
+    if (code === 'model_not_allowed' || /当前密钥无权调用模型/.test(detail)
+        || (status === 403 && (code === 'model_access_denied' || /令牌无权访问模型|token.*(?:not allowed|no access).*model/i.test(detail)))) {
         return 'AI_MODEL_ACCESS';
     }
     if (code === 'model_not_found' || code === 'model_not_available' || code === 'model_not_supported') return 'AI_MODEL_UNAVAILABLE';
@@ -1284,8 +1315,7 @@ function callAIOnce(prompt, base64DataArray, config, onStreamUpdate, extraImages
         const requestBody = {
             model: config.model,
             messages: [{ role: "user", content: messageContent }],
-            // Quick Tunnel 不支持 SSE，临时地址下使用完整 JSON 响应。
-            stream: !String(config.endpoint).includes('.trycloudflare.com')
+            stream: true
         };
         if (maxCompletionTokens !== null) requestBody.max_completion_tokens = maxCompletionTokens;
         else if (maxTokens !== null) requestBody.max_tokens = maxTokens;
@@ -1417,7 +1447,7 @@ function callAIOnce(prompt, base64DataArray, config, onStreamUpdate, extraImages
                 diagnosticRequest?.response(res);
                 if (diagnostic) reportTransport('response', res);
                 if (config.officialApiLine && res.finalUrl && res.finalUrl !== config.endpoint) {
-                    return reject(new Error('官方端点响应地址已变化，请核对线路设置'));
+                    return reject(new Error('服务端点响应地址已变化，请核对线路设置'));
                 }
                 const responseText = res.responseText || '';
                 if (diagnosticRequest) diagnosticResponseText = responseText;

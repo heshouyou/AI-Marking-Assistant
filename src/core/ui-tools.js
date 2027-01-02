@@ -257,7 +257,7 @@ function createToolsPageUI() {
     const container = document.createElement('div');
     container.id = 'ai-tools-page';
     container.innerHTML = `
-        <h1 class="ai-tools-title">AI 批改助手</h1>
+        <h1 class="ai-tools-title">智能批改小帮手</h1>
         <p class="ai-tools-subtitle">工具与设置</p>
 
         <div class="ai-tools-grid">
@@ -364,13 +364,13 @@ function showAboutPanel() {
     overlay.innerHTML = `
         <div class="ai-modal-card" style="max-width:500px;max-height:85vh;display:flex;flex-direction:column;">
             <div class="ai-modal-header" style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
-                <span style="font-size:16px;font-weight:600;color:#1d1d1f;">关于 AI 批改助手</span>
+                <span style="font-size:16px;font-weight:600;color:#1d1d1f;">关于智能批改小帮手</span>
                 <button style="background:none;border:none;font-size:18px;cursor:pointer;color:#666;padding:4px 8px;border-radius:6px;transition:all 0.2s;" id="about-close">×</button>
             </div>
             <div class="ai-modal-body" style="overflow-y:auto;flex:1;padding:20px 24px;">
                 <div style="text-align:center;margin-bottom:24px;">
                     <div style="width:64px;height:64px;margin:0 auto 12px;background:linear-gradient(135deg,#1a1a1a 0%,#333 100%);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;color:white;">AI</div>
-                    <h2 style="margin:0 0 4px;font-size:18px;font-weight:600;color:#1a1a1a;">AI 批改助手</h2>
+                    <h2 style="margin:0 0 4px;font-size:18px;font-weight:600;color:#1a1a1a;">智能批改小帮手</h2>
                     <p style="margin:0;font-size:13px;color:#86868b;">版本 ${SCRIPT_CONFIG.VERSION} <span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:500;vertical-align:middle;background:rgba(${getBuildChannel() === 'stable' ? '52,199,89' : getBuildChannel() === 'preview' ? '255,159,10' : '88,86,214'},0.12);color:rgba(${getBuildChannel() === 'stable' ? '52,199,89' : getBuildChannel() === 'preview' ? '255,159,10' : '88,86,214'},0.9);">${getBuildChannelLabel()}</span></p>
                 </div>
 
@@ -445,8 +445,7 @@ function showAboutPanel() {
 
                 <div style="text-align:center;font-size:11px;color:#aaa;margin-top:16px;">
                     <div>智能批改小帮手 © ${new Date().getFullYear()} SuperSpeed</div>
-                    <div style="margin-top:4px;"><a href="https://github.com/five-plus-one/AI-Marker-Suite" target="_blank" rel="noopener noreferrer">原项目 AI 批改助手 © ${new Date().getFullYear()} Five Plus One 与上游贡献者</a></div>
-                    <div style="margin-top:4px;"><a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/NOTICE.md" target="_blank" rel="noopener noreferrer">基于 AI-Marker-Suite 修改 · 2026-12-20</a> · <a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a></div>
+                    <div style="margin-top:4px;"><a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/NOTICE.md" target="_blank" rel="noopener noreferrer">开源许可与来源声明</a> · <a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a></div>
                     <div style="margin-top:4px;">Made with ❤️ for teachers</div>
                 </div>
             </div>

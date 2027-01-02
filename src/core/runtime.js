@@ -492,7 +492,7 @@ function gradingModelIdentity(config) {
     const model = clean(config?.model, /^[\p{L}\p{N}_.$:-]+(?:\/[\p{L}\p{N}_.$:-]+)*$/u);
     if (!model) return null;
     let provider = clean(config?.provider, /^[^\u0000-\u001f\u007f/?#@=&<>]{1,120}$/u);
-    if (config.officialApiLine || config.officialAccountId || /^(?:SuperSpeed|SuperSpeed|SuperSpeed|superspeed|official)$/i.test(provider)) {
+    if (config.officialApiLine || config.officialAccountId || /^(?:SuperSpeed|superspeed|official)$/i.test(provider)) {
         provider = 'SuperSpeed';
     } else if (!provider && config.endpoint) {
         try { provider = clean(new URL(config.endpoint).hostname, /^[\p{L}\p{N}.[\]:_-]+$/u); } catch (_) {}
@@ -932,6 +932,46 @@ function mergeRecoveredData(recovered, edited, baseline) {
     return merge(recovered, edited, baseline);
 }
 
+// 评分单元是导入/分享的数据边界：限制类型、长度与控制字符，避免旧数据把脚本/标签带进渲染层。
+function markerSafeDisplayText(value, limit, options = {}) {
+    let text = String(value == null ? '' : value);
+    text = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '');
+    if (!options.multiline) text = text.replace(/[\r\n\t]+/g, ' ');
+    text = text.replace(/[<>]/g, '').trim();
+    return text.slice(0, limit);
+}
+
+function sanitizeMarkerScoringUnits(units) {
+    if (!Array.isArray(units)) return [];
+    return units.slice(0, 200).map(raw => {
+        const unit = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+        const out = {};
+        if (unit.id !== undefined && unit.id !== null) out.id = markerSafeDisplayText(unit.id, 64);
+        out.label = markerSafeDisplayText(unit.label, 120);
+        if (unit.comment !== undefined && unit.comment !== null) {
+            out.comment = markerSafeDisplayText(unit.comment, 2000, { multiline: true });
+        }
+        const max = Number(unit.maxScore);
+        out.maxScore = Number.isFinite(max) && max >= 0 ? max : 0;
+        const step = Number(unit.roundStep);
+        if (Number.isFinite(step) && step >= 0.01 && step <= 10) out.roundStep = Math.round(step * 100) / 100;
+        const index = Number(unit.index);
+        if (Number.isFinite(index) && index >= 0) out.index = Math.floor(index);
+        return out;
+    });
+}
+
+function sanitizeMarkerPresetScoring(preset) {
+    if (!preset || typeof preset !== 'object' || Array.isArray(preset)) return preset;
+    const out = Object.assign({}, preset);
+    if (out.scoring && typeof out.scoring === 'object' && !Array.isArray(out.scoring)) {
+        const scoring = Object.assign({}, out.scoring);
+        if (scoring.units !== undefined) scoring.units = sanitizeMarkerScoringUnits(scoring.units);
+        out.scoring = scoring;
+    }
+    return out;
+}
+
 function prepareConfigurationImport(data) {
     const record = value => value && typeof value === 'object' && !Array.isArray(value);
     const clone = value => JSON.parse(JSON.stringify(value));
@@ -947,12 +987,21 @@ function prepareConfigurationImport(data) {
     if (!names.length) throw new Error('配置文件中没有可用方案');
     if (!presets.data.list[presets.data.active]) presets.data.active = names[0];
     presets.migrateAll();
+    for (const name of Object.keys(presets.data.list)) {
+        presets.data.list[name] = sanitizeMarkerPresetScoring(presets.data.list[name]);
+    }
     const providers = Object.assign(Object.create(ProviderManager), { data: clone(data.providers || ProviderManager.data), save() {} });
     if (!record(providers.data.providers)) throw new Error('配置文件中的供应商格式不正确');
     for (const [name, provider] of Object.entries(providers.data.providers)) {
         if (['__proto__', 'constructor', 'prototype'].includes(name) || !record(provider) || !record(provider.models) ||
             typeof provider.endpoint !== 'string' || typeof provider.apiKey !== 'string') throw new Error('配置文件包含无效供应商');
-        if (Object.values(provider.models).some(model => !record(model))) throw new Error('配置文件包含无效模型');
+        const models = {};
+        for (const [modelId, model] of Object.entries(provider.models)) {
+            if (!record(model) || !markerModelIdValid(modelId)) throw new Error('配置文件包含无效模型');
+            try { models[modelId] = markerModelInfoSanitize(modelId, model); }
+            catch (_) { throw new Error('配置文件包含无效模型'); }
+        }
+        provider.models = models;
     }
     providers._migrateProviders();
     const workflows = Object.assign(Object.create(WorkflowManager), { data: clone(data.workflows || WorkflowManager.data), save() {} });

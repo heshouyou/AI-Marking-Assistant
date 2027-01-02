@@ -241,11 +241,11 @@ const MarkingOssAdapter = {
             receipt ||= this._submissionResult(xhr, settings, paper, values, total);
         };
         // 原站同步保存。仅在原站按钮处理期间观察同题同卷的保存回执。
-        eventTarget.on('ajaxComplete.aiMarkerMarkingOss', onComplete);
+        eventTarget.on('ajaxComplete.superspeedMarkingOss', onComplete);
         try {
             if (!MarkingPaper.submit(this, button, { ...options, isCurrent: current })) return false;
         } finally {
-            eventTarget.off('ajaxComplete.aiMarkerMarkingOss', onComplete);
+            eventTarget.off('ajaxComplete.superspeedMarkingOss', onComplete);
         }
         if (!receipt) return false;
         this._submissionReceipt = receipt;

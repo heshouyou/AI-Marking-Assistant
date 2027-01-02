@@ -107,7 +107,7 @@ async function sendScore() {
     panel._enable = false;
     viewer._state = 'text';
     const xhr = {};
-    listeners.get('ajaxSend.aiMarkerTxdat')?.({}, xhr, request);
+    listeners.get('ajaxSend.superspeedTxdat')?.({}, xhr, request);
     if (outcome === 'unknown') return;
     await delay(35);
     dialog.hidden = true;
@@ -127,7 +127,7 @@ async function sendScore() {
             document.body.append(completion);
         }
     }
-    listeners.get('ajaxComplete.aiMarkerTxdat')?.({}, xhr, request);
+    listeners.get('ajaxComplete.superspeedTxdat')?.({}, xhr, request);
 }
 </script>
 <script src="/__fixture/ai_marker.user.js"></script>

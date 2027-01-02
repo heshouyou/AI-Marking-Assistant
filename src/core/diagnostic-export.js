@@ -329,7 +329,7 @@ function showDiagnosticExport(upload = false) {
         try {
             const { archive, metadata } = await exportDiagnosticPackage(start, end);
             if (!dialog.open) return;
-            HistoryManager._download(archive, 'AI批改助手诊断包_' + HistoryManager._fileTimestamp() + '.zip', 'application/zip');
+            HistoryManager._download(archive, '智能批改小帮手诊断包_' + HistoryManager._fileTimestamp() + '.zip', 'application/zip');
             dialog.close();
             showToast(`诊断包已下载（${metadata.logCount} 条日志，${metadata.recordCount} 条阅卷记录）`);
         } catch (error) {

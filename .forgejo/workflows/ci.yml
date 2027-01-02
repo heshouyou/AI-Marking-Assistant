@@ -1,0 +1,103 @@
+name: Core CI and delivery
+on:
+  push:
+    branches: [dev, preview, stable]
+  pull_request:
+    branches: [dev, preview, stable]
+    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+    inputs:
+      full_browser:
+        description: Run the full browser acceptance matrix
+        type: boolean
+        default: true
+concurrency:
+  group: marker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/preview' }}
+env:
+  CI: 'true'
+  CHROME_BIN: /usr/bin/chromium
+jobs:
+  build:
+    runs-on: linux-amd64
+    container:
+      image: superspeed-ci:20261115
+    steps:
+      - name: Checkout trusted source
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout trusted PR tools
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: tools
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Preserve trusted CI tools
+        run: node "$CI_CHECKOUT_PATH/scripts/ci/bootstrap.cjs" prepare "$CI_CHECKOUT_PATH"
+        env:
+          CI_CHECKOUT_PATH: ${{ github.event_name == 'pull_request' && 'tools' || '.' }}
+          FORGEJO_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
+      - name: Checkout source revision
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ${{ env.CI_SOURCE_REPOSITORY }}
+          ref: ${{ env.CI_SOURCE_COMMIT }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare source checks
+        run: node "$CI_TOOLS/scripts/ci/bootstrap.cjs" hydrate
+      - name: Build and verify
+        run: node "$CI_TOOLS/scripts/ci/build.cjs"
+        env:
+          CI_FULL_BROWSER: ${{ github.event_name == 'workflow_dispatch' && inputs.full_browser }}
+      - name: Store verified delivery
+        uses: https://data.forgejo.org/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
+        with:
+          name: core-delivery
+          path: ci-output/
+          retention-days: 7
+          if-no-files-found: error
+  deploy:
+    needs: build
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/preview' || github.ref == 'refs/heads/stable') }}
+    runs-on: aimarker-delivery-linux-amd64
+    container:
+      image: superspeed-ci:20261115
+    steps:
+      - name: Checkout delivery tools
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download verified delivery
+        uses: https://data.forgejo.org/actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a
+        with:
+          name: core-delivery
+          path: ci-output
+      - name: Deliver to OTA
+        run: node scripts/ci/deploy.cjs
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+          MARKER_DEPLOY_URL: ${{ secrets.MARKER_DEPLOY_URL }}
+          MARKER_DEPLOY_TOKEN: ${{ secrets.MARKER_DEPLOY_TOKEN }}
+      - name: Publish preview release
+        if: ${{ github.ref == 'refs/heads/preview' }}
+        run: node scripts/ci/release.cjs
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+          MARKER_RELEASE_READ_TOKEN: ${{ secrets.MARKER_RELEASE_READ_TOKEN }}
+      - name: Store deployment receipt
+        if: ${{ always() }}
+        uses: https://data.forgejo.org/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
+        with:
+          name: core-deployment-receipt
+          path: ci-output/deployment-receipt.json
+          retention-days: 30
+          if-no-files-found: ignore

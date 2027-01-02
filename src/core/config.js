@@ -2,7 +2,7 @@
 // 所有常量从这里读取，构建脚本 (build.js) 也会从这里提取版本号
 
 // ========== 自建平台 SuperSpeed ==========
-// 本地调试默认全部指向本机后台；买到域名后只改下面这几行。
+// 正式服务全部指向 superspeed.asia；更换域名时同步修改下面几行与 build.js 的服务地址。
 /** 模型网关：批改、模型目录、线路目录 */
 const AI_BACKEND_ORIGIN = 'https://superspeed.asia';
 /** 备用线路根地址，留空表示不使用独立备用线路 */
@@ -19,7 +19,7 @@ const AI_DOCS_URL = `${AI_REPO_URL}#readme`;
 
 const SCRIPT_CONFIG = {
     /** 当前脚本版本号，修改此处即可同步更新所有引用 */
-    VERSION: '1.21.73.0',
+    VERSION: '1.21.74.0',
 
     /** 平台控制台 / 工具站 / 仓库地址 */
     PLATFORM_ORIGIN: AI_PLATFORM_ORIGIN,
@@ -57,7 +57,7 @@ const SCRIPT_CONFIG = {
 
     /** 默认 AI 端点（自建后台） */
     DEFAULT_ENDPOINT: `${AI_BACKEND_ORIGIN}/v1/chat/completions`,
-    SHANGHAI_ENDPOINT: `${AI_BACKEND_BACKUP_ORIGIN || AI_BACKEND_ORIGIN}/v1/chat/completions`,
+    BACKUP_ENDPOINT: `${AI_BACKEND_BACKUP_ORIGIN || AI_BACKEND_ORIGIN}/v1/chat/completions`,
     API_MODELS_URL: `${AI_BACKEND_ORIGIN}/v1/api-models.json`,
     API_ROUTING_URL: `${AI_BACKEND_ORIGIN}/v1/api-endpoints.json`,
 
@@ -73,6 +73,13 @@ const SCRIPT_CONFIG = {
      * 运行时从远端 manifest.json 加载，此处作为构建时的数据源
      */
     CHANGELOG: {
+        '1.21.74': [
+            '【安全】修复配置导入与分数纠错内容显示的潜在脚本注入风险。',
+            '【安全】收窄脚本匹配范围；未确认的部署站点改为独立保存本地数据，避免跨站读取历史、设置与密钥。',
+            '【新功能】支持使用 SuperSpeed 账号登录并连接批改服务；云端方案支持保存、同步、分享与按分享码导入。',
+            '【优化】统一品牌文案与内部命名，保留既有本地历史图片数据。',
+            '【修复】模型无权限调用时显示明确提示，并兼容平台云端方案 ID。',
+        ],
         '1.21.73': [
             '【调整】统一品牌为「智能批改小帮手」，服务入口切换为 HTTPS。'
         ],
@@ -340,7 +347,7 @@ const SCRIPT_CONFIG = {
         ],
         '1.21.35.2': [
             '【优化】连接批改服务时可进入独立的 API 密钥填写页，并打开密钥管理',
-            '【优化】新配置默认提供 SuperSpeed 官方与 OpenAI 兼容供应商',
+            '【优化】新配置默认提供 SuperSpeed 与 OpenAI 兼容供应商',
         ],
         '1.21.35.1': [
             '【优化】简化账号连接和线路设置，线路测试遇到网络故障时自动重试一次',
@@ -503,7 +510,7 @@ const SCRIPT_CONFIG = {
             '【修复】首次使用或升级时设置保存失败仍可打开批改工具，保留当前设置并支持重新保存',
         ],
         '1.21.18.4': [
-            '【修复】官方 DeepSeek Flash 模型配置与已有工作流升级，首次启用双评即可选择完整模型',
+            '【修复】内置 DeepSeek Flash 模型配置与已有工作流升级，首次启用双评即可选择完整模型',
             '【修复】小数梯度取整、满分保留与勤勉加分分配，双评四舍五入策略与设置一致',
             '【修复】暂停恢复、换卷、空白卡、纠错与回评的提交校验，完成份数在提交操作成功后累计',
             '【修复】配置恢复与导入保留原数据，历史答题卡图片支持失败后恢复，华翰云站内导航可启动批改',

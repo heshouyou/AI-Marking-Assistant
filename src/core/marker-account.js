@@ -12,6 +12,12 @@ const markerInstallKey = 'superspeed-telemetry-install-v1';
 const markerInstallPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 let markerConnection;
 
+/** 平台 User.id 为 cuid 字符串；同时兼容旧版数字账号 ID。 */
+function markerValidAccountId(value) {
+    return (Number.isSafeInteger(value) && value > 0)
+        || (typeof value === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(value));
+}
+
 function markerRandomHex(bytes) {
     return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -32,8 +38,8 @@ function markerInstallID() {
     return id;
 }
 
-const MARKER_PRESET_OUT = 'ai-marker-preset-outgoing';
-const MARKER_PRESET_IN = 'ai-marker-preset-incoming';
+const MARKER_PRESET_OUT = 'superspeed-preset-outgoing';
+const MARKER_PRESET_IN = 'superspeed-preset-incoming';
 
 function portableMarkerPreset(name, source) {
     const sections = {
@@ -59,7 +65,8 @@ function portableMarkerPreset(name, source) {
         }
         return result;
     }
-    const preset = pick('question answer rubric workflowId gradingMode scoring paperGuard questionGuard answerReview outputMode answerChecks answerStatusCheck referenceImageEvidenceCheck questionEvidence retryPolicy blankDetection humanPacing batchConfig', source);
+    let preset = pick('question answer rubric workflowId gradingMode scoring paperGuard questionGuard answerReview outputMode answerChecks answerStatusCheck referenceImageEvidenceCheck questionEvidence retryPolicy blankDetection humanPacing batchConfig', source);
+    if (typeof sanitizeMarkerPresetScoring === 'function') preset = sanitizeMarkerPresetScoring(preset);
     if (!name || !preset.answer || !preset.rubric) throw Error('方案内容不完整');
     return { type: 'ai-marker-preset', name, preset };
 }
@@ -100,7 +107,8 @@ function installMarkerPresetTransfer() {
                 const ref = data.source;
                 let source;
                 if (/^[a-f0-9]{32}$/.test(ref?.revision)) {
-                    if (/^[a-f0-9]{32}$/.test(ref.id)) source = { id: ref.id, revision: ref.revision };
+                    // 平台 CloudPreset.id 为 cuid；同时兼容旧的 32 位 hex id
+                    if (typeof ref.id === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(ref.id)) source = { id: ref.id, revision: ref.revision };
                     else if (markerShareKey(ref.share)) source = { share: markerShareKey(ref.share), revision: ref.revision };
                 }
                 GM_setValue(MARKER_PRESET_IN, { document, source, expires: Date.now() + 600000 });
@@ -127,7 +135,8 @@ function markerShareKey(value) {
 
 function markerPresetSession() {
     const auth = GM_getValue(PRESET_SESSION);
-    return /^mps_[0-9a-f]{64}$/.test(auth?.grant) && auth.expires * 1000 > Date.now() ? auth : null;
+    const grant = auth?.grant;
+    return markerServiceKey.test(grant || '') && auth.expires * 1000 > Date.now() ? auth : null;
 }
 
 // Only a recent request from the script can link the signed-in teacher portal.
@@ -137,13 +146,20 @@ async function finishPresetConnection() {
     const request = GM_getValue(PRESET_CONNECT);
     if (!request || request.expires <= Date.now()) return;
     try {
-        const response = await fetch(PRESET_ENDPOINT, { method: 'POST', credentials: 'same-origin', redirect: 'error',
-            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'authorize' }) });
+        // 先确认平台登录态；未登录时跳转登录，登录后回到本页继续授权。
+        const session = await fetch('/api/auth/session', { credentials: 'same-origin', redirect: 'error', cache: 'no-store' });
+        const sessionData = await session.json().catch(() => null);
+        if (!session.ok || !sessionData?.user) {
+            location.href = '/login?callbackUrl=' + encodeURIComponent('/#presets');
+            return;
+        }
+        const response = await fetch('/api/console/keys/default', { credentials: 'same-origin', redirect: 'error', cache: 'no-store' });
         if (!response.ok) return;
         const data = await response.json();
+        const expires = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
         if (GM_getValue(PRESET_CONNECT)?.nonce !== request.nonce || Date.now() >= request.expires
-            || !/^mps_[a-f0-9]{64}$/.test(data.grant) || !Number.isSafeInteger(data.expires)) return;
-        GM_setValue(PRESET_SESSION, { grant: data.grant, expires: data.expires });
+            || !markerServiceKey.test(data?.plaintext || '')) return;
+        GM_setValue(PRESET_SESSION, { grant: data.plaintext, expires });
         GM_deleteValue(PRESET_CONNECT);
     } catch (_) { /* The grading tab keeps the sign-in action available. */ }
 }
@@ -206,7 +222,7 @@ async function publishMarkerPreset(document, link, share, command = requestCloud
 function markerManagedAccount() {
     try {
         const account = GM_getValue(MARKER_ACCOUNT_KEY, null);
-        return Number.isSafeInteger(account?.accountId) && account.accountId > 0 &&
+        return markerValidAccountId(account?.accountId) &&
             markerServiceKey.test(account.apiKey || '') ? account : null;
     } catch (_) { return null; }
 }
@@ -379,7 +395,7 @@ async function connectMarkerAccount({ expectedAccountId, onWaiting, signal } = {
                 delay = account.pollAfter;
                 continue;
             }
-            if (!Number.isSafeInteger(account?.accountId) || account.accountId <= 0 || !markerServiceKey.test(account.apiKey || '') ||
+            if (!markerValidAccountId(account?.accountId) || !markerServiceKey.test(account.apiKey || '') ||
                 typeof account.uploadToken !== 'string' || !account.uploadToken || !Number.isInteger(account.expiresAt) ||
                 account.expiresAt * 1000 <= Date.now() || (account.connectionToken !== undefined &&
                 (!markerConnectionToken.test(account.connectionToken) || !Number.isInteger(account.connectionExpiresAt) ||
@@ -445,10 +461,10 @@ async function revokeMarkerAccountToken(token) {
 }
 
 function markerAccountPortalUrl(path = '/wallet') {
-    const url = new URL(`${SCRIPT_CONFIG.PLATFORM_ORIGIN}/sign-in`);
-    url.searchParams.set('provider', 'superspeed-account');
-    url.searchParams.set('redirect', path);
-    return url.href;
+    const routes = { '/wallet': '/console/wallet', '/keys': '/console/keys' };
+    const route = routes[path];
+    if (!route) return `${SCRIPT_CONFIG.PLATFORM_ORIGIN}${path.startsWith('/') ? path : '/' + path}`;
+    return `${SCRIPT_CONFIG.PLATFORM_ORIGIN}${route}`;
 }
 
 function markerAccountControls() {

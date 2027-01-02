@@ -23,6 +23,7 @@ function historyScoreText(record) {
 
 // ========== IndexedDB 图片存储 ==========
 const ImageStore = {
+    // 保持既有内部库名，兼容升级前已保存的历史图片数据（品牌改名不影响存储标识）
     DB_NAME: 'ai-marker-images',
     STORE_NAME: 'images',
     DB_VERSION: 2,
@@ -753,8 +754,8 @@ const HistoryManager = {
         });
 
         const readme = [
-            'AI 批改助手 — 改卷材料包',
-            '========================',
+            '智能批改小帮手 — 改卷材料包',
+            '==============================',
             '',
             '本材料包用于生成「改卷总结 / 失分点分析」，可整体交给本地 AI 分析。',
             '',
@@ -976,7 +977,7 @@ HistoryManager.init().catch(e => console.error('[历史] 初始化失败:', e));
 (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).__aiDiag = function() {
     const data = GM_getValue('ai-grading-history');
     const raw = JSON.stringify(data);
-    console.log('--- AI批改存储诊断 ---');
+    console.log('--- 智能批改小帮手存储诊断 ---');
     console.log('脚本版本:', SCRIPT_CONFIG.VERSION);
     console.log('原始数据大小:', (raw.length / 1024 / 1024).toFixed(2), 'MB');
     let records;

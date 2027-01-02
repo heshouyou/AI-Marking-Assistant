@@ -30,8 +30,8 @@ const firstPaper = setImages('a');
 let focused, confirmations = 0, nextPaperStarted;
 const ajaxComplete = new Set();
 window.jQuery = () => ({
-    on(event, listener) { if (event === 'ajaxComplete.aiMarkerMarkingOss') ajaxComplete.add(listener); },
-    off(event, listener) { if (event === 'ajaxComplete.aiMarkerMarkingOss') ajaxComplete.delete(listener); }
+    on(event, listener) { if (event === 'ajaxComplete.superspeedMarkingOss') ajaxComplete.add(listener); },
+    off(event, listener) { if (event === 'ajaxComplete.superspeedMarkingOss') ajaxComplete.delete(listener); }
 });
 function fenshuFocus(input) { focused = input; }
 function inputkey(key) {

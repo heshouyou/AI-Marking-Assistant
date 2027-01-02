@@ -88,8 +88,8 @@ const DiagnosticLog = (() => {
     const legacyBudget = 512 * 1024;
     // Fixed keys cap the sum even when several tabs pick a slot concurrently.
     const slotBudget = 128 * 1024 - 128;
-    const slotKeys = Array.from({ length: 28 }, (_, index) => 'ai-marker-diagnostic-v2-slot-' + index);
-    const prefixes = { console: 'ai-marker-diagnostic-log-v1-', grading: 'ai-marker-diagnostic-grading-v1-' };
+    const slotKeys = Array.from({ length: 28 }, (_, index) => 'superspeed-diagnostic-v2-slot-' + index);
+    const prefixes = { console: 'superspeed-diagnostic-log-v1-', grading: 'superspeed-diagnostic-grading-v1-' };
     const chunkLimits = { console: 192, grading: 512 };
     const storageSupported = typeof GM_listValues === 'function' && typeof GM_getValue === 'function'
         && typeof GM_setValue === 'function' && typeof GM_deleteValue === 'function';

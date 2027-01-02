@@ -886,7 +886,7 @@ function createSettingsPanel(options) {
 
         <div class="sidebar-header">
             <div class="header-title-wrap">
-                <h3>AI 批改助手</h3>
+                <h3>智能批改小帮手</h3>
                 <div class="settings-current-line">
                     当前方案：<span id="settings-current-preset">默认配置</span>
                     <span class="settings-unsaved-chip" id="settings-unsaved-chip">未保存</span>
@@ -1395,7 +1395,7 @@ function createSettingsPanel(options) {
                 <div class="about-page">
                     <div class="about-header">
                         <div class="about-logo">AI</div>
-                        <h2 class="about-title">AI 批改助手</h2>
+                        <h2 class="about-title">智能批改小帮手</h2>
                         <p class="about-version">版本 ${SCRIPT_CONFIG.VERSION} <span class="channel-badge channel-badge-${getBuildChannel()}">${getBuildChannelLabel()}</span></p>
                         <div class="about-channel-select">
                             <label for="settings-channel-select">更新渠道</label>
@@ -1469,8 +1469,7 @@ function createSettingsPanel(options) {
 
                     <div class="about-copyright">
                         <div>智能批改小帮手 © ${new Date().getFullYear()} SuperSpeed</div>
-                        <div style="margin-top:4px;"><a href="https://github.com/five-plus-one/AI-Marker-Suite" target="_blank" rel="noopener noreferrer">原项目 AI 批改助手 © ${new Date().getFullYear()} Five Plus One 与上游贡献者</a></div>
-                        <div style="margin-top:4px;"><a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/NOTICE.md" target="_blank" rel="noopener noreferrer">基于 AI-Marker-Suite 修改 · 2026-12-20</a> · <a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a></div>
+                        <div style="margin-top:4px;"><a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/NOTICE.md" target="_blank" rel="noopener noreferrer">开源许可与来源声明</a> · <a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a></div>
                         <div style="margin-top:4px;">Made with ❤️ for teachers</div>
                     </div>
                 </div>
@@ -1616,7 +1615,7 @@ function createSettingsPanel(options) {
         const a = document.createElement('a');
         a.href = url;
         const ts = new Date().toISOString().slice(0, 10);
-        a.download = `ai-marker-config_${ts}.json`;
+        a.download = `superspeed-config_${ts}.json`;
         a.click();
         URL.revokeObjectURL(url);
         // 密钥提示（#297）：导出文件含明文 API Key
@@ -1657,7 +1656,7 @@ function createSettingsPanel(options) {
             version: SCRIPT_CONFIG.VERSION,
             timestamp: new Date().toISOString(),
             name: presetName,
-            preset: preset
+            preset: sanitizeMarkerPresetScoring(preset)
         };
         const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1665,7 +1664,7 @@ function createSettingsPanel(options) {
         a.href = url;
         const ts = new Date().toISOString().slice(0, 10);
         const safeName = String(presetName).replace(/[\\/:*?"<>|]/g, '_');
-        a.download = `ai-marker-preset_${safeName}_${ts}.json`;
+        a.download = `superspeed-preset_${safeName}_${ts}.json`;
         a.click();
         URL.revokeObjectURL(url);
         // 密钥提示（#297）：方案含明文 API Key
@@ -1754,7 +1753,7 @@ function createSettingsPanel(options) {
         const prompt = share ? '分享「' + escapeSettingsHtml(name) + '」？持有链接或分享码的人将能查看题目、配图、答案、评分规则和后续更新。请确认没有学生个人信息。'
             : '将「' + escapeSettingsHtml(name) + '」保存到云端？若正在分享，分享内容也会更新。';
         if (!await showConfirmModal(prompt) || !idle()) return cloudStatus('已取消操作。');
-        const doc = portableMarkerPreset(name, PresetManager.data.list[name]);
+            const doc = portableMarkerPreset(name, sanitizeMarkerPresetScoring(PresetManager.data.list[name]));
         const item = await publishMarkerPreset(doc, markerSource(name), share);
         cloudStatus(share ? '分享已就绪。' : '已保存到云端。');
         if (share) {
@@ -1817,6 +1816,7 @@ function createSettingsPanel(options) {
             PresetManager.data.active = importName;
             // 导入旧版本方案时补全新字段（outputMode/retryPolicy 等），与启动时迁移同源
             if (typeof PresetManager.migrateAll === 'function') PresetManager.migrateAll();
+            PresetManager.data.list[importName] = sanitizeMarkerPresetScoring(PresetManager.data.list[importName]);
             PresetManager._writeDisabled = false;
             if (PresetManager.save() === false) return;
             if (typeof markerSource === 'function') markerSource(importName, null);
@@ -3050,28 +3050,62 @@ function renderModelList() {
     const currentProviderName = document.getElementById('ai-provider')?.value;
     const provider = ProviderManager.getProvider(currentProviderName);
     const models = provider?.models || {};
-
-    let html = '';
-    for (const [id, info] of Object.entries(models)) {
-        const tags = (info.tags || []).map(t => `<span style="display:inline-block;padding:1px 6px;margin-left:4px;font-size:10px;border-radius:3px;background:${t === '推荐' ? 'rgba(0,82,255,0.1)' : 'rgba(0,0,0,0.05)'};color:${t === '推荐' ? '#0052FF' : '#666'};">${t}</span>`).join('');
-        const isBuiltin = info.isBuiltin;
-        html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;margin-bottom:4px;border-radius:6px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);">`;
-        html += `<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="font-size:12px;font-weight:500;">${info.label || id}</span>${tags}${isBuiltin ? '<span style="display:inline-block;padding:1px 6px;margin-left:4px;font-size:10px;border-radius:3px;background:rgba(217,48,37,0.08);color:#D93025;">内置</span>' : ''}</div>`;
-        html += `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">`;
-        if (!isBuiltin) {
-            html += `<button class="preset-btn danger" style="padding:2px 6px;font-size:10px;" onclick="event.stopPropagation();deleteModel('${id}')">删除</button>`;
+    container.textContent = '';
+    const entries = Object.entries(models);
+    if (entries.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:12px;color:#999;padding:8px;';
+        empty.textContent = '暂无模型，请在下方添加';
+        container.appendChild(empty);
+        return;
+    }
+    for (const [id, rawInfo] of entries) {
+        const info = rawInfo && typeof rawInfo === 'object' && !Array.isArray(rawInfo) ? rawInfo : {};
+        const label = typeof info.label === 'string' && info.label ? info.label : id;
+        const isBuiltin = info.isBuiltin === true;
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:6px 10px;margin-bottom:4px;border-radius:6px;background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.06);';
+        const labelWrap = document.createElement('div');
+        labelWrap.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        const labelSpan = document.createElement('span');
+        labelSpan.style.cssText = 'font-size:12px;font-weight:500;';
+        labelSpan.textContent = label;
+        labelWrap.appendChild(labelSpan);
+        const tags = Array.isArray(info.tags) ? info.tags.filter(tag => typeof tag === 'string') : [];
+        for (const tag of tags) {
+            const tagSpan = document.createElement('span');
+            const recommended = tag === '推荐';
+            tagSpan.style.cssText = 'display:inline-block;padding:1px 6px;margin-left:4px;font-size:10px;border-radius:3px;background:'
+                + (recommended ? 'rgba(0,82,255,0.1)' : 'rgba(0,0,0,0.05)') + ';color:' + (recommended ? '#0052FF' : '#666') + ';';
+            tagSpan.textContent = tag;
+            labelWrap.appendChild(tagSpan);
         }
-        html += `</div></div>`;
+        if (isBuiltin) {
+            const builtinSpan = document.createElement('span');
+            builtinSpan.style.cssText = 'display:inline-block;padding:1px 6px;margin-left:4px;font-size:10px;border-radius:3px;background:rgba(217,48,37,0.08);color:#D93025;';
+            builtinSpan.textContent = '内置';
+            labelWrap.appendChild(builtinSpan);
+        }
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
+        if (!isBuiltin) {
+            const remove = document.createElement('button');
+            remove.className = 'preset-btn danger';
+            remove.style.cssText = 'padding:2px 6px;font-size:10px;';
+            remove.textContent = '删除';
+            remove.addEventListener('click', event => {
+                if (event?.stopPropagation) event.stopPropagation();
+                void deleteModel(id);
+            });
+            actions.appendChild(remove);
+        }
+        row.appendChild(labelWrap);
+        row.appendChild(actions);
+        container.appendChild(row);
     }
-    if (Object.keys(models).length === 0) {
-        html = '<div style="font-size:12px;color:#999;padding:8px;">暂无模型，请在下方添加</div>';
-    }
-    container.innerHTML = html;
 }
 
-// 暴露到页面全局作用域（供内联 onclick 使用，必须用 unsafeWindow）
-const _unsafeWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-_unsafeWin.deleteModel = async function(modelId) {
+async function deleteModel(modelId) {
     if (typeof ProviderManager === 'undefined') return;
     const currentProviderName = document.getElementById('ai-provider')?.value;
     const provider = ProviderManager.getProvider(currentProviderName);
@@ -3086,7 +3120,7 @@ _unsafeWin.deleteModel = async function(modelId) {
         if (typeof renderModelList === 'function') renderModelList();
         if (typeof showToast === 'function') showToast(`模型「${modelId}」已删除`);
     }
-};
+}
 
 function handleProviderChange() {
     const name = document.getElementById('ai-provider').value;
@@ -3243,6 +3277,10 @@ async function handleAddModel() {
     const modelId = document.getElementById('new-model-id').value.trim();
     if (!modelId) {
         showAlertModal("请输入模型 ID！");
+        return;
+    }
+    if (typeof markerModelIdValid === 'function' && !markerModelIdValid(modelId)) {
+        showAlertModal("模型 ID 只能包含字母、数字和 . _ - : / @ +，且不超过 128 个字符");
         return;
     }
     const currentProviderName = document.getElementById('ai-provider')?.value;

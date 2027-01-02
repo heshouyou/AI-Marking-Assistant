@@ -22,7 +22,7 @@ function setup(...responses) {
     let now = 1000;
     const context = vm.createContext({
         SCRIPT_CONFIG: {
-            DEFAULT_ENDPOINT: primary, SHANGHAI_ENDPOINT: backup, DEFAULT_MODEL: 'superspeed-fast',
+            DEFAULT_ENDPOINT: primary, BACKUP_ENDPOINT: backup, DEFAULT_MODEL: 'superspeed-fast',
             TRUSTED_API_ORIGINS: ['http://localhost:3000', 'http://127.0.0.1:3000'],
         },
         console: { log() {}, warn() {}, error() {} }, URL, TextEncoder,
@@ -264,13 +264,14 @@ test('等待重试期间另一份请求确认线路不可用时停止访问', as
 test('旧配置的迟到故障不会改变新配置的线路选择', async () => {
     const a = setup(req => {
         assert.ok(a.context.applyOfficialApiRoutes({ revision: 1, official: {
-            endpoint: primary, backupEndpoint: backup
+            defaultEndpointId: 'primary', fallbackEndpointId: 'backup',
+            endpoints: [{ id: 'primary', name: '主线路', endpoint: primary }, { id: 'backup', name: '备用线路', endpoint: backup }]
         } }));
         req.onload(outage());
-    }, ok);
+    }, outage(), ok);
     await assert.rejects(a.call({ retryPolicy: { maxRetries: 0 } }), { code: 'AI_ROUTE_UNAVAILABLE' });
     await a.call();
-    assert.deepEqual(a.urls, [primary, primary]);
+    assert.deepEqual(a.urls, [primary, primary, backup]);
 });
 
 test('服务器响应刚开始时主动暂停，后续回调与超时均不会再次评分', async () => {

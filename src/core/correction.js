@@ -1,5 +1,12 @@
 // ========== 分数纠错模块 ==========
 
+// 纠错面板会拼接到 innerHTML：小题标签/评语来自 AI 输出或导入数据，一律按文本转义。
+function correctionEscapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+}
+
 function showCorrectionPanel(context) {
     ensureModalStyles();
     const overlay = document.createElement('div');
@@ -8,7 +15,7 @@ function showCorrectionPanel(context) {
     if (typeof coverGradingDialog === 'function') coverGradingDialog(overlay);
 
     const imagesHtml = (context.base64DataArray || []).map(b64 =>
-        `<img src="data:image/png;base64,${b64}" style="width:100%;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">`
+        `<img src="data:image/png;base64,${correctionEscapeHtml(b64)}" style="width:100%;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">`
     ).join('');
 
     overlay.innerHTML = `
@@ -392,16 +399,16 @@ function showCorrectionPanel(context) {
             scoresHtml = `
                 <div class="cor-score-block">
                     <div class="cor-score-label">AI 总评分</div>
-                    <div class="cor-score-value">${context.score}</div>
+                    <div class="cor-score-value">${correctionEscapeHtml(context.score)}</div>
                 </div>
                 <div style="margin-bottom:16px;">
                     <div class="cor-score-label" style="margin-bottom:10px;">各小题 AI 得分</div>
                     ${context.subScores.map((sq, i) => `
                     <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(0,0,0,0.02);border-radius:8px;border:1px solid rgba(0,0,0,0.04);margin-bottom:6px;">
-                        <span style="font-size:13px;color:#1d1d1f;font-weight:500;min-width:0;overflow-wrap:anywhere;">${sq.label || '第(' + (i+1) + ')题'}</span>
-                        <span style="font-size:14px;font-weight:600;color:#1d1d1f;flex-shrink:0;white-space:nowrap;">${sq.score !== null ? sq.score : '—'}<span style="font-size:11px;color:#86868b;font-weight:normal;">/${sq.maxScore || '—'}</span></span>
+                        <span style="font-size:13px;color:#1d1d1f;font-weight:500;min-width:0;overflow-wrap:anywhere;">${correctionEscapeHtml(sq.label || '第(' + (i+1) + ')题')}</span>
+                        <span style="font-size:14px;font-weight:600;color:#1d1d1f;flex-shrink:0;white-space:nowrap;">${sq.score !== null ? correctionEscapeHtml(sq.score) : '—'}<span style="font-size:11px;color:#86868b;font-weight:normal;">/${correctionEscapeHtml(sq.maxScore || '—')}</span></span>
                     </div>
-                    ${sq.comment ? `<div style="font-size:12px;color:#666;padding:0 12px 4px;margin-bottom:4px;">${sq.comment}</div>` : ''}
+                    ${sq.comment ? `<div style="font-size:12px;color:#666;padding:0 12px 4px;margin-bottom:4px;">${correctionEscapeHtml(sq.comment)}</div>` : ''}
                     `).join('')}
                 </div>
             `;
@@ -409,7 +416,7 @@ function showCorrectionPanel(context) {
             scoresHtml = `
                 <div class="cor-score-block">
                     <div class="cor-score-label">AI 评分</div>
-                    <div class="cor-score-value">${context.score}</div>
+                    <div class="cor-score-value">${correctionEscapeHtml(context.score)}</div>
                 </div>
             `;
         }
@@ -421,8 +428,8 @@ function showCorrectionPanel(context) {
                     <div style="font-size:13px;font-weight:600;color:#1a1a1a;margin-bottom:12px;">教师反馈（分小题校正）</div>
                     ${context.subScores.map((sq, i) => `
                     <div style="margin-bottom:10px;">
-                        <label class="cor-field-label">${sq.label || '第(' + (i+1) + ')题'} <span style="color:#86868b;font-weight:normal;">(满分 ${sq.maxScore || '—'})</span></label>
-                        <input class="cor-input cor-sub-score-input" data-index="${i}" type="number" min="0" max="${sq.maxScore || ''}" style="width:120px;" placeholder="${sq.score !== null ? sq.score : ''}" value="${savedSubScoreValues[i] !== undefined ? savedSubScoreValues[i] : ''}">
+                        <label class="cor-field-label">${correctionEscapeHtml(sq.label || '第(' + (i+1) + ')题')} <span style="color:#86868b;font-weight:normal;">(满分 ${correctionEscapeHtml(sq.maxScore || '—')})</span></label>
+                        <input class="cor-input cor-sub-score-input" data-index="${i}" type="number" min="0" max="${correctionEscapeHtml(sq.maxScore || '')}" style="width:120px;" placeholder="${sq.score !== null ? correctionEscapeHtml(sq.score) : ''}" value="${correctionEscapeHtml(savedSubScoreValues[i] !== undefined ? savedSubScoreValues[i] : '')}">
                     </div>
                     `).join('')}
                     <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,0.04);">
@@ -431,7 +438,7 @@ function showCorrectionPanel(context) {
                             <span id="cor-sub-total" style="font-size:16px;font-weight:700;color:#1d1d1f;">—</span>
                             <span style="font-size:11px;color:#aaa;">（自动计算各小题之和，也可手动覆盖）</span>
                         </div>
-                        <input id="cor-teacher-score" class="cor-input" type="number" style="width:120px;display:none;" placeholder="手动覆盖总分" value="${savedManualTotal || ''}">
+                        <input id="cor-teacher-score" class="cor-input" type="number" style="width:120px;display:none;" placeholder="手动覆盖总分" value="${correctionEscapeHtml(savedManualTotal || '')}">
                     </div>
                     <div style="margin-top:10px;">
                         <label class="cor-field-label">评分理由（全局）</label>
@@ -447,7 +454,7 @@ function showCorrectionPanel(context) {
                     <div style="font-size:13px;font-weight:600;color:#1a1a1a;margin-bottom:12px;">教师反馈</div>
                     <div style="margin-bottom:12px;">
                         <label class="cor-field-label">正确得分</label>
-                        <input id="cor-teacher-score" class="cor-input" type="number" style="width:120px;" placeholder="分数" value="${savedManualTotal || ''}">
+                        <input id="cor-teacher-score" class="cor-input" type="number" style="width:120px;" placeholder="分数" value="${correctionEscapeHtml(savedManualTotal || '')}">
                     </div>
                     <div>
                         <label class="cor-field-label">评分理由</label>

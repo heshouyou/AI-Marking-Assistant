@@ -61,7 +61,7 @@ function resolveMarkdownImages(md, images) {
  */
 function createMarkdownRenderer() {
     if (!window.marked) {
-        console.warn('[AI-Marker] marked.js 未加载，Markdown 渲染不可用');
+        console.warn('[智能批改小帮手] marked.js 未加载，Markdown 渲染不可用');
         return null;
     }
 
@@ -143,7 +143,7 @@ function createMarkdownRenderer() {
                 // 预转义选择性转义标签形尖括号（代码/公式豁免）；输出级白名单消毒兜底豁免区击穿
                 return sanitizeRenderedHtml(markedInstance.parse(sanitizeMarkdownHtml(text)));
             } catch (e) {
-                console.error('[AI-Marker] Markdown 渲染错误:', e);
+                console.error('[智能批改小帮手] Markdown 渲染错误:', e);
                 return '<pre>' + escapeHtml(text) + '</pre>';
             }
         },
@@ -201,14 +201,14 @@ function openMarkdownEditor(options) {
     // 创建遮罩
     const overlay = document.createElement('div');
     overlay.id = 'ai-md-editor-overlay';
-    overlay.setAttribute('data-vendor', 'ai-marker');
+    overlay.setAttribute('data-vendor', 'superspeed');
     overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2147483647;display:flex;align-items:center;justify-content:center;';
     overlay.style.setProperty('z-index', '2147483647', 'important');
 
     // 主容器
     const container = document.createElement('div');
     container.id = 'ai-md-editor';
-    container.setAttribute('data-vendor', 'ai-marker');
+    container.setAttribute('data-vendor', 'superspeed');
 
     // 标题栏
     const header = document.createElement('div');

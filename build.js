@@ -227,6 +227,7 @@ const BUILD_CONFIGS = [
             match: [
                 '*://localhost/*',
                 '*://127.0.0.1/*',
+                '*://superspeed.asia/*',
                 '*://ui.eiduo.com/exam-webapp/*',
                 '*://dcesa.cn/*',
                 '*://www.zhixue.com/*',
@@ -244,7 +245,9 @@ const BUILD_CONFIGS = [
                 '*://pj.yixx.cn/*',
                 '*://gdyj.yixx.cn/*',
                 '*://aisusheng.runjian.com/*',
-                '*://*/Marking/*',
+                // 云阅卷/鑫考/鑫考校园：保留内网裸 IP 的路径锚，但不再覆盖任意 /Marking/ 页面。
+                '*://*/Marking/DisPlay*',
+                '*://*/Marking/NormalReadPaper*',
                 '*://yunyuejuan.zhengrui-edu.com/MarkingOss/NormalReadOssPaper*',
                 '*://exam.xinkaoyun.com/MarkingOss/NormalReadOssPaper*',
                 '*://ercdmark.eduyunhen.com/*',
@@ -394,6 +397,8 @@ const BUILD_CONFIGS = [
                 'imgal.kaow.cn',
                 'tx-metacut.oss-cn-hangzhou.aliyuncs.com',
                 'ynhhjy.oss-accelerate.aliyuncs.com',
+                // 保留通配：自定义 OpenAI 兼容供应商端点与各平台动态图片 OSS 域名无法在构建时穷举。
+                // 跨站数据风险已由 platform-trust.js 的未信任主机存储隔离与 XSS 修复控制。
                 '*',
             ],
             runAt: 'document-start',
@@ -677,6 +682,9 @@ async function build() {
 
         // 用 IIFE 包裹所有模块代码
         const bootstrap = readModule(path.join(SRC_DIR, 'adapters/leascent/bootstrap.js'), 'adapters/leascent/bootstrap.js');
+        // 非确认平台主机（内网裸 IP/临时域名）把 GM_* 存储按 origin 隔离，
+        // 避免任意通配主机读取所有平台共享的历史、配置方案与 API Key。
+        const platformTrust = readModule(path.join(SRC_DIR, 'adapters/platform-trust.js'), 'adapters/platform-trust.js');
         const iife = `
 (function() {
     'use strict';
@@ -694,7 +702,19 @@ ${bootstrap}
         try { return frame.contentWindow.Map; }
         finally { frame.remove(); }
     })();
+${platformTrust}
+    const __markerTrust = globalThis.MARKER_PLATFORM_TRUST;
+    const __markerStorageScope = __markerTrust.markerStorageScopeForLocation(
+        typeof location !== 'undefined' ? location : (typeof window !== 'undefined' ? window.location : null));
+    const __markerGM = __markerTrust.markerScopedGM({
+        get: typeof GM_getValue === 'function' ? GM_getValue : undefined,
+        set: typeof GM_setValue === 'function' ? GM_setValue : undefined,
+        del: typeof GM_deleteValue === 'function' ? GM_deleteValue : undefined,
+        list: typeof GM_listValues === 'function' ? GM_listValues : undefined,
+    }, __markerStorageScope);
+    (function(GM_getValue, GM_setValue, GM_deleteValue, GM_listValues) {
 ${modulesContent}
+    })(__markerGM.get, __markerGM.set, __markerGM.del, __markerGM.list);
     }
     // 小闲从登录页、首页进入阅卷时复用同一文档（含嵌入 ejt.xkw.com/yuejuan/wsyj 的 iframe）。进入阅卷模块后再启动助手。
     if (window.location.hostname === 'ls.xiaoxianai.cn') {

@@ -627,7 +627,7 @@ const RuiyaAdapter = {
 };
 
 const JTYJY_HOST = 'jtyjy.onlyets.com';
-const JTYJY_RESUME = 'ai-marker-jtyjy-reopen';
+const JTYJY_RESUME = 'superspeed-jtyjy-reopen';
 const isJtyjyExpired = result => typeof result === 'string' && /^9验证失效啦[，,]请重新登录[！!。]?$/.test(result.trim());
 
 // 重新进入可能分配另一份卷。只保留任务与评分方案的摘要，恢复时从取图开始。

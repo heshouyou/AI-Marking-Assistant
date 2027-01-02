@@ -36,7 +36,7 @@ const YuejiaoxiangyunAdapter = {
                     <div class="ai-modal-card">
                         <div class="ai-modal-body">
                             <div style="font-size:20px;font-weight:bold;margin-bottom:12px;">⚠️ 暂不支持批量批改模式</div>
-                            <div>请切换到「题组批改」模式使用 AI 批改助手</div>
+                            <div>请切换到「题组批改」模式使用智能批改小帮手</div>
                         </div>
                         <div class="ai-modal-footer">
                             <button class="ai-modal-btn-cancel">关闭（手动批改）</button>

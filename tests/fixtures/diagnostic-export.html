@@ -23,11 +23,11 @@ storage.set('ai-grading-workflows', JSON.stringify({
     activeWorkflow: 'fixture-workflow',
 }));
 for (const at of [recent, earlier]) {
-    storage.set('ai-marker-diagnostic-log-v1-' + at + '-fixture-0', [{ at, level: 'warn', message: '练习日志' }]);
+    storage.set('superspeed-diagnostic-log-v1-' + at + '-fixture-0', [{ at, level: 'warn', message: '练习日志' }]);
 }
-const bulkyLegacyKey = 'ai-marker-diagnostic-log-v1-' + (earlier - 600000) + '-fixture-0';
+const bulkyLegacyKey = 'superspeed-diagnostic-log-v1-' + (earlier - 600000) + '-fixture-0';
 storage.set(bulkyLegacyKey, [{ at: earlier - 600000, level: 'log', message: '旧日志'.repeat(80000) }]);
-storage.set('ai-marker-diagnostic-grading-v1-' + recent + '-fixture-0', [{
+storage.set('superspeed-diagnostic-grading-v1-' + recent + '-fixture-0', [{
     at: recent, event: 'grading-paused', details: { reason: 'batch-target', currentCount: 1600, targetCount: 1600 },
 }]);
 window.GM_getValue = (key, fallback) => storage.get(key) ?? fallback;
@@ -100,7 +100,7 @@ window.GM_xmlhttpRequest = () => ({ abort() {} });
         await waitForDownload();
         check(captured?.type === 'application/zip' && filename.endsWith('.zip'), '下载 ZIP 文件');
         let files = await zipFiles();
-        check(!storage.has(bulkyLegacyKey) && [...storage.keys()].some(key => key.startsWith('ai-marker-diagnostic-v2-slot-')),
+        check(!storage.has(bulkyLegacyKey) && [...storage.keys()].some(key => key.startsWith('superspeed-diagnostic-v2-slot-')),
             '旧日志按容量淘汰，近期诊断正常保存');
         check(!JSON.stringify(files).includes('homework-identity-') && !('homework' in files['阅卷记录.json'][0]),
             '诊断包保留评分结果并排除作业姓名和班级');

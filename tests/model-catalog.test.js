@@ -87,7 +87,7 @@ test('非法模型目录、旧版本和离线请求维持现有模型与倍率',
     assert.equal(checks,3);
     assert.deepEqual(delays, [1000, 3000]);
     assert.equal(models().length,3);
-    assert.equal(store.has('ai-marker-official-model-catalog-v1'),false);
+    assert.equal(store.has('superspeed-official-model-catalog-v1'),false);
 });
 
 test('模型目录慢请求中止后重试，同步请求合并，后台定期刷新并在恢复时补查', async () => {
@@ -123,7 +123,7 @@ test('模型目录慢请求中止后重试，同步请求合并，后台定期�
     reply(requests[2], catalog(6));
     await pending;
     reply(requests[0], catalog(7));
-    assert.equal(store.get('ai-marker-official-model-catalog-v1').revision, 6);
+    assert.equal(store.get('superspeed-official-model-catalog-v1').revision, 6);
     now += intervals[0].ms;
     intervals[0].fn();
     callbacks.online();

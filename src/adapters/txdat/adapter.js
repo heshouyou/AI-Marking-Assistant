@@ -189,7 +189,7 @@ const TxdatAdapter = {
                 || !confirm || MarkingPaper.visible(confirm) || !MarkingPaper.visible(submit)
                 || submit.getAttribute('aria-disabled') === 'true') return false;
 
-            events.on('ajaxSend.aiMarkerTxdat', observeSend).on('ajaxComplete.aiMarkerTxdat', observeComplete);
+            events.on('ajaxSend.superspeedTxdat', observeSend).on('ajaxComplete.superspeedTxdat', observeComplete);
             this._attempted.add(paper.identity);
             this._filled = this._saved = null;
             submit.click();
@@ -214,7 +214,7 @@ const TxdatAdapter = {
         } catch (_) {
             return false;
         } finally {
-            events.off('ajaxSend.aiMarkerTxdat', observeSend).off('ajaxComplete.aiMarkerTxdat', observeComplete);
+            events.off('ajaxSend.superspeedTxdat', observeSend).off('ajaxComplete.superspeedTxdat', observeComplete);
             this._submitting = false;
         }
         return false;

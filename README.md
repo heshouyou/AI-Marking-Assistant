@@ -274,6 +274,13 @@ const AI_UPDATE_ORIGIN = 'https://superspeed.asia';    // OTA 更新
 
 完整记录见 [`src/core/config.js`](src/core/config.js) 的 `SCRIPT_CONFIG.CHANGELOG` 与仓库 [Releases](https://github.com/heshouyou/AI-Marking-Assistant/releases)。
 
+### v1.21.74
+- 【安全】修复配置导入与分数纠错内容显示的潜在脚本注入风险。
+- 【安全】收窄脚本匹配范围；未确认的部署站点改为独立保存本地数据，避免跨站读取历史、设置与密钥。
+- 【新功能】支持使用 SuperSpeed 账号登录并连接批改服务；云端方案支持保存、同步、分享与按分享码导入。
+- 【优化】统一品牌文案与内部命名，保留既有本地历史图片数据。
+- 【修复】模型无权限调用时显示明确提示，并兼容平台云端方案 ID。
+
 ### v1.21.73
 - 【调整】统一品牌为「智能批改小帮手」，服务入口切换为 HTTPS。
 

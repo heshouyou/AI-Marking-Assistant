@@ -126,3 +126,13 @@ test('工具站回调只在对应的本地授权存在时提交，URL 不包含�
     assert.equal(JSON.parse(sent.init.body).proof, proof);
     assert.equal(env.document.documentElement.dataset.markerAccount, 'approved');
 });
+
+test('平台 cuid 账号 ID 与账号余额页地址兼容自建平台', async () => {
+    const accountId = 'cm5abc1234567890abcdef';
+    const account = { accountId, apiKey, uploadToken: apiKey, expiresAt };
+    const { evaluate, requests } = scenario([account]);
+    await evaluate('connectMarkerAccount()');
+    assert.equal(evaluate('markerManagedAccount().accountId'), accountId);
+    assert.equal(requests.at(-1).route, '/v1/account/script-flows/complete');
+    assert.equal(evaluate('markerAccountPortalUrl()'), toolsOrigin + '/console/wallet');
+});

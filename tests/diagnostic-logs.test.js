@@ -70,7 +70,7 @@ test('retains grading events independently of console retention and reports the 
     const shared = new Map();
     for (let i = 0; i < 193; i++) {
         const time = at - 3600000 + i;
-        shared.set('ai-marker-diagnostic-log-v1-' + time + '-fixture-0', [{ at: time, level: 'log' }]);
+        shared.set('superspeed-diagnostic-log-v1-' + time + '-fixture-0', [{ at: time, level: 'log' }]);
     }
     const earlier = openPage(shared, at - 1800000, 'www.zhixue.com');
     earlier.run("const run = {}; DiagnosticLog.grading('next-paper-wait-started', run, { round: 1 });");
@@ -112,9 +112,9 @@ test('a storage write failure remains local to diagnostics and is reported in co
 
 test('shrinks oversized legacy diagnostics oldest first and preserves other script data', () => {
     const at = 1794997905708;
-    const oldest = 'ai-marker-diagnostic-grading-v1-' + (at - 3000) + '-old-0';
-    const middle = 'ai-marker-diagnostic-log-v1-' + (at - 2000) + '-old-0';
-    const newest = 'ai-marker-diagnostic-log-v1-' + (at - 1000) + '-old-0';
+    const oldest = 'superspeed-diagnostic-grading-v1-' + (at - 3000) + '-old-0';
+    const middle = 'superspeed-diagnostic-log-v1-' + (at - 2000) + '-old-0';
+    const newest = 'superspeed-diagnostic-log-v1-' + (at - 1000) + '-old-0';
     const shared = new Map([
         [oldest, [{ at: at - 3000, details: '字'.repeat(90000) }]],
         [middle, [{ at: at - 2000, args: ['字'.repeat(90000)] }]],

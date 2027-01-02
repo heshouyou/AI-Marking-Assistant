@@ -107,7 +107,7 @@ test('过期上传失效，接收仅暂存并等待教师确认', () => {
     const { ctx, storage, local, send, replies } = bridge();
     ctx.installMarkerPresetTransfer();
     ctx.openMarkerPresets(true);
-    const saved = storage.get('ai-marker-preset-outgoing');
+    const saved = storage.get('superspeed-preset-outgoing');
     saved.expires = 1;
     send({ action: 'read', nonce: saved.nonce });
     assert.equal(replies.pop().ok, false);
@@ -116,7 +116,7 @@ test('过期上传失效，接收仅暂存并等待教师确认', () => {
     send({action:'receive', document:{type:'ai-marker-preset', name:'新方案', preset:local},
         source:{share:'ABCDEFGHIJKLMNOP',revision:'a'.repeat(32), token:'private'}});
     assert.equal(replies.pop().ok, true);
-    const incoming = storage.get('ai-marker-preset-incoming');
+    const incoming = storage.get('superspeed-preset-incoming');
     assert.equal(incoming.document.name, '新方案');
     assert.equal(incoming.source.share, 'ABCDEFGHIJKLMNOP');
     assert.equal(incoming.source.revision, 'a'.repeat(32));
@@ -124,4 +124,48 @@ test('过期上传失效，接收仅暂存并等待教师确认', () => {
     assert.ok(incoming.expires > Date.now());
     assert.equal(ctx.PresetManager.data.active, 'test');
     assert.equal(ctx.PresetManager.data.list['新方案'], undefined);
+});
+
+test('接收云端方案允许平台 cuid 方案 ID 并保留同步来源', () => {
+    const { ctx, storage, local, send, replies } = bridge();
+    ctx.installMarkerPresetTransfer();
+    ctx.location.hash = '#presets';
+    const id = 'cm5abc1234567890abcdef';
+    send({ action: 'receive', document: { type: 'ai-marker-preset', name: '同步方案', preset: local },
+        source: { id, revision: 'b'.repeat(32) } });
+    assert.equal(replies.pop().ok, true);
+    const incoming = storage.get('superspeed-preset-incoming');
+    assert.equal(incoming.source.id, id);
+    assert.equal(incoming.source.revision, 'b'.repeat(32));
+});
+
+test('云端方案授权复用平台登录态下的默认 API Key', async () => {
+    const { ctx, storage } = bridge();
+    const apiKey = 'sk-' + 'c'.repeat(24);
+    ctx.location.hash = '#presets';
+    ctx.location.href = origin + '/#presets';
+    storage.set('superspeed-presets-pending-v1', { nonce: 'n'.repeat(32), expires: Date.now() + 60000 });
+    const calls = [];
+    ctx.fetch = async (url, init) => {
+        calls.push({ url, init });
+        if (url === '/api/auth/session') return { ok: true, async json() { return { user: { id: 'u1' } }; } };
+        if (url === '/api/console/keys/default') return { ok: true, async json() { return { plaintext: apiKey }; } };
+        return { ok: false, async json() { return { error: 'unexpected' }; } };
+    };
+    await ctx.finishPresetConnection();
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url, '/api/auth/session');
+    assert.equal(calls[1].url, '/api/console/keys/default');
+    assert.equal(ctx.markerPresetSession().grant, apiKey);
+    assert.equal(storage.has('superspeed-presets-pending-v1'), false);
+});
+
+test('云端方案未登录时跳转登录并保留回跳地址', async () => {
+    const { ctx, storage } = bridge();
+    ctx.location.hash = '#presets';
+    ctx.location.href = origin + '/#presets';
+    storage.set('superspeed-presets-pending-v1', { nonce: 'n'.repeat(32), expires: Date.now() + 60000 });
+    ctx.fetch = async () => ({ ok: true, async json() { return {}; } });
+    await ctx.finishPresetConnection();
+    assert.equal(ctx.location.href, '/login?callbackUrl=' + encodeURIComponent('/#presets'));
 });
