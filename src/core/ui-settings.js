@@ -1468,7 +1468,9 @@ function createSettingsPanel(options) {
                     </div>
 
                     <div class="about-copyright">
-                        <div>AI 批改助手 © ${new Date().getFullYear()} SuperSpeed</div>
+                        <div>智能批改小帮手 © ${new Date().getFullYear()} SuperSpeed</div>
+                        <div style="margin-top:4px;"><a href="https://github.com/five-plus-one/AI-Marker-Suite" target="_blank" rel="noopener noreferrer">原项目 AI 批改助手 © ${new Date().getFullYear()} Five Plus One 与上游贡献者</a></div>
+                        <div style="margin-top:4px;"><a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/NOTICE.md" target="_blank" rel="noopener noreferrer">基于 AI-Marker-Suite 修改 · 2026-12-20</a> · <a href="${SCRIPT_CONFIG.REPO_URL}/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a></div>
                         <div style="margin-top:4px;">Made with ❤️ for teachers</div>
                     </div>
                 </div>

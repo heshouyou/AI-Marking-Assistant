@@ -301,7 +301,11 @@ const AI_UPDATE_ORIGIN = 'https://superspeed.asia';    // OTA 更新
 
 ## 许可证
 
-GNU General Public License v3.0，详见 [LICENSE](LICENSE)。
+本项目基于 Five Plus One（5plus1）及上游贡献者的 [AI-Marker-Suite](https://github.com/five-plus-one/AI-Marker-Suite) 修改而成，首次导入及修改日期为 2026-12-20。上游代码的著作权归原作者及相应贡献者所有；独立开发或使用上游代码的权利与义务不因本项目改名而变化。完整的来源、修改说明及对应源码获取方式见 [NOTICE.md](NOTICE.md)。
+
+本项目继续采用 GNU General Public License v3.0（GPL-3.0），完整协议见 [LICENSE](LICENSE)。公开分发脚本或修改版时，应保留上游及本项目的署名、修改说明与许可证，并提供该版本完整可修改的对应源码。
+
+安装脚本会保留上述许可与上游修改说明。内联第三方组件的独立许可证和版权见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ---
 

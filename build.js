@@ -574,6 +574,8 @@ function generateHeader(config, version) {
     lines.push(`// @version      ${version}`);
     lines.push(`// @description  ${h.description}`);
     lines.push(`// @author       ${h.author || 'SuperSpeed'}`);
+    lines.push('// @license      GPL-3.0-only; https://www.gnu.org/licenses/gpl-3.0.html');
+    lines.push('// @copyright    Five Plus One and upstream contributors; modifications by heshouyou and contributors');
     lines.push(`// @downloadURL  ${channelUrl.scriptUrl}`);
     lines.push(`// @updateURL    ${CHANNEL === 'prtest' ? channelUrl.scriptUrl : channelUrl.manifestUrl.replace('manifest.json', 'ai_marker.user.js')}`);
     for (const m of h.match) lines.push(`// @match        ${m}`);
@@ -586,6 +588,32 @@ function generateHeader(config, version) {
     if (h.runAt) lines.push(`// @run-at       ${h.runAt}`);
     lines.push('// ==/UserScript==');
     return lines.join('\n') + '\n';
+}
+
+function readLegalNotice(fileName) {
+    const notice = fs.readFileSync(path.join(__dirname, fileName), 'utf8');
+    if (!notice.trim()) throw new Error(`法律声明文件为空: ${fileName}`);
+    return notice.replace(/\*\//g, '* /').trim();
+}
+
+function generateLegalNotice(config) {
+    const repository = config.header.namespace || 'https://github.com/heshouyou/AI-Marking-Assistant';
+    const attribution = [
+        '智能批改小帮手 / AI-Marking-Assistant',
+        'This is a modified work based on AI-Marker-Suite / AI 批改助手.',
+        'Original project: https://github.com/five-plus-one/AI-Marker-Suite',
+        'Original authors: Five Plus One (5plus1) and upstream contributors.',
+        'Upstream interface copyright: AI 批改助手 © Five Plus One.',
+        'Modified by heshouyou and project contributors; first modifications: 2026-12-20.',
+        'Attribution and license notices updated: 2027-01-02.',
+        'The modified work is licensed under GNU General Public License version 3.',
+        `Complete Corresponding Source and build instructions: ${repository}`,
+        'The applicable license and third-party notices are reproduced verbatim below.',
+        '',
+        'NOTICE.md: ' + repository + '/blob/master/NOTICE.md',
+        'THIRD_PARTY_NOTICES.md: ' + repository + '/blob/master/THIRD_PARTY_NOTICES.md'
+    ].join('\n');
+    return `/*\n${attribution}\n\n${readLegalNotice('NOTICE.md')}\n\n${readLegalNotice('LICENSE')}\n\n${readLegalNotice('THIRD_PARTY_NOTICES.md')}\n*/\n`;
 }
 
 async function build() {
@@ -703,7 +731,7 @@ ${modulesContent}
 
         // 最终输出 = 头部 + 压缩后的 IIFE
         const header = generateHeader(buildConfig, VERSION);
-        const output = header + minified.code;
+        const output = header + generateLegalNotice(buildConfig) + minified.code;
 
         // 写入主输出文件
         const outputFile = path.join(DIST_DIR, buildConfig.outputFile);
